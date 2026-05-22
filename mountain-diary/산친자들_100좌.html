@@ -1,0 +1,173 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>산친자들 ♥ 100좌</title>
+<link rel="stylesheet" href="산친자들_100좌.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>⛰️ 산친자들 ♥ 100좌 </h1>
+    <p>BAC 명산100 인증 현황 — 우리끼리 모아보는 간산 / 안간산</p>
+  </header>
+
+  <div id="banner" class="banner info" style="display:none"></div>
+
+  <div class="nav-row">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="home">🏠 현황</button>
+      <button class="tab" data-tab="log">✍️ 인증</button>
+      <button class="tab" data-tab="wish">🎯 위시</button>
+    </nav>
+    <div class="global-btns">
+      <button id="btn-manage">⚙️ 멤버</button>
+      <button id="btn-refresh">↻ 새로고침</button>
+    </div>
+  </div>
+
+  <div id="tab-home" class="tab-pane">
+
+  <div class="top-grid">
+    <div class="members" id="members"></div>
+    <div class="stats">
+      <div class="stat"><div class="label">다 같이 간 산</div><div class="v" id="s-all">·</div></div>
+      <div class="stat"><div class="label">아무도 안 간 산</div><div class="v" id="s-none">·</div></div>
+      <div class="stat"><div class="label">한 명만 간 산</div><div class="v" id="s-one">·</div></div>
+      <div class="stat"><div class="label">팀 평균</div><div class="v" id="s-avg">·</div></div>
+    </div>
+  </div>
+
+  <div class="recos" id="recos"></div>
+
+  <div class="dash" id="dash"></div>
+
+  <div class="kmap" id="kmap"></div>
+
+  </div><!-- /tab-home -->
+
+  <div id="tab-log" class="tab-pane" style="display:none">
+    <div class="qlog-big">
+      <h2>✍️ 산 다녀왔어요!</h2>
+      <div class="field">
+        <label>이름</label>
+        <select id="qlog-user"><option value="">이름 선택</option></select>
+      </div>
+      <div class="field">
+        <label>산</label>
+        <input type="text" id="qlog-mountain" list="qlog-mountain-list" placeholder="산 이름 검색…" autocomplete="off" />
+        <datalist id="qlog-mountain-list"></datalist>
+      </div>
+      <div class="field">
+        <label>날짜</label>
+        <input type="date" id="qlog-date" />
+      </div>
+      <div class="submit-row">
+        <button id="qlog-add" class="primary">+ 인증 등록</button>
+      </div>
+      <div class="hint">이름은 이 브라우저에 기억돼요. 산 이름 입력하면 자동완성 떠요.</div>
+    </div>
+
+    <div class="log-list">
+      <h2>📋 내 인증 기록</h2>
+      <div class="filter-row">
+        <label>이름:</label>
+        <select id="log-filter-user"></select>
+        <span class="sub" id="log-count" style="margin-left:auto"></span>
+      </div>
+      <div id="log-list-rows"></div>
+    </div>
+
+    <div class="mlist-card">
+      <h2>📍 100산 목록 <span class="sub" style="font-weight:400;font-size:12px">편집모드를 켜면 체크박스로 인증 토글</span></h2>
+      <div class="toolbar">
+        <label>지역</label>
+        <select id="f-region"><option value="">전체</option></select>
+        <label>상태</label>
+        <select id="f-status">
+          <option value="">전체</option>
+          <option value="all">다 같이 간 산</option>
+          <option value="none">안간산 (0명)</option>
+          <option value="one">한 명만</option>
+          <option value="catchup">한 명만 빠짐</option>
+          <option value="open">미완등</option>
+        </select>
+        <label>멤버</label>
+        <select id="f-member"><option value="">전체</option></select>
+        <select id="f-member-state">
+          <option value="not">안 간 산</option>
+          <option value="went">간 산</option>
+        </select>
+        <input type="text" id="f-search" placeholder="산이름 검색…" />
+        <div class="right">
+          <button class="btn" id="btn-edit">✏️ 편집모드</button>
+        </div>
+      </div>
+
+      <div class="legend" id="legend"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr id="thead-row"></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="m-cards" id="m-cards"></div>
+    </div>
+  </div><!-- /tab-log -->
+
+  <div id="tab-wish" class="tab-pane" style="display:none">
+    <div class="qlog-big">
+      <h2>🎯 산 갈거야!</h2>
+      <div class="field">
+        <label>이름</label>
+        <select id="wish-user"><option value="">이름 선택</option></select>
+      </div>
+      <div class="field">
+        <label>산</label>
+        <input type="text" id="wish-mountain" list="wish-mountain-list" placeholder="산 이름 검색…" autocomplete="off" />
+        <datalist id="wish-mountain-list"></datalist>
+      </div>
+      <div class="field">
+        <label>갈 날짜</label>
+        <input type="date" id="wish-date" placeholder="(선택) 비우면 '언젠가'" />
+      </div>
+      <div class="submit-row">
+        <button id="wish-add" class="primary">+ 위시리스트 추가</button>
+      </div>
+      <div class="hint">날짜는 선택. 비우면 '언젠가'로 들어가요. 같은 산을 2명 이상 위시하면 아래 「다같이 가고싶은 산」에 떠요. 인증 등록 시 위시에 있는 산이면 자동으로 인증 전환.</div>
+    </div>
+
+    <div class="log-list">
+      <h2>🌟 다같이 가고싶은 산 <span class="sub" style="font-weight:400;font-size:12px">(2명 이상)</span></h2>
+      <div id="wish-together-rows"></div>
+    </div>
+
+    <div class="log-list">
+      <h2>📋 위시리스트</h2>
+      <div class="filter-row">
+        <label>이름:</label>
+        <select id="wish-filter-user"></select>
+        <span class="sub" id="wish-count" style="margin-left:auto"></span>
+      </div>
+      <div id="wish-list-rows"></div>
+    </div>
+  </div><!-- /tab-wish -->
+</div>
+
+<!-- 관리 모달 -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">멤버 관리</h3>
+    <div id="modal-body"></div>
+    <div class="row">
+      <button class="btn" id="modal-close">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="산친자들_100좌.js"></script>
+</body>
+</html>
