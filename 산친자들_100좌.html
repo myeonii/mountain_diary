@@ -18,13 +18,13 @@
     --danger: #b91c1c;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; overflow-x: hidden; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
     background: var(--bg); color: var(--ink); line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 80px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 80px; overflow-x: hidden; }
 
   header.hero {
     background: linear-gradient(135deg, #2f6a48 0%, #4a8b65 100%);
@@ -214,7 +214,7 @@
   /* top-grid: 멤버(좌) + 통계 4개 2x2(우) */
   .top-grid {
     display: grid; grid-template-columns: 1fr 280px; gap: 12px;
-    align-items: start; margin: 16px 0;
+    align-items: stretch; margin: 16px 0;
   }
   @media (max-width: 900px) {
     .top-grid { grid-template-columns: 1fr; }
@@ -237,6 +237,11 @@
   .mcard .medal {
     position: absolute; top: 10px; right: 12px; font-size: 18px;
   }
+  .mcard .title-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+    background: rgba(47,106,72,.1); color: var(--primary); margin-top: 5px;
+  }
   .mcard.gold { background: linear-gradient(135deg, #fffbeb, #fffefb); border-color: #fbbf24; }
   .mcard.silver { background: linear-gradient(135deg, #f7f8fa, #ffffff); border-color: #cbd5e1; }
   .mcard.bronze { background: linear-gradient(135deg, #fef3ec, #fffaf6); border-color: #fb923c; }
@@ -244,9 +249,10 @@
   .bar > span { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
 
   /* stats 2x2 (작게) */
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; height: 100%; }
   .stat {
     background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: center;
   }
   .stat .label { font-size: 11px; color: var(--muted); line-height: 1.3; }
   .stat .v { font-size: 18px; font-weight: 800; letter-spacing: -.5px; margin-top: 4px; }
@@ -349,14 +355,34 @@
   button.btn.warn { background: #fff7ed; color: var(--accent); border-color: #fed7aa; }
   button.btn.danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
 
-  /* recommendations */
-  .recos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-  @media (max-width: 900px) { .recos { grid-template-columns: 1fr; } }
+  /* recommendations carousel */
+  .recos { margin-bottom: 14px; }
+  .recos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 900px) { .recos-grid { grid-template-columns: 1fr; } }
+  .reco-nav-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .reco-nav-btn {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    width: 32px; height: 32px; font-size: 20px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background .15s;
+  }
+  .reco-nav-btn:hover:not(:disabled) { background: var(--primary-soft); }
+  .reco-nav-btn:disabled { opacity: .3; cursor: default; }
+  .reco-nav-label { flex: 1; font-size: 12px; color: var(--muted); text-align: center; }
+  .reco-dots { display: flex; gap: 5px; justify-content: center; margin-top: 8px; }
+  .rdot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background .2s, transform .2s; display: inline-block; }
+  .rdot.active { background: var(--primary); transform: scale(1.4); }
+  @keyframes slide-from-right { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes slide-from-left  { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .recos-grid.anim-next { animation: slide-from-right .22s ease; }
+  .recos-grid.anim-prev { animation: slide-from-left  .22s ease; }
 
   /* dashboard */
   .dash {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 14px; margin-bottom: 14px;
+    padding: 14px; margin-bottom: 14px; overflow: hidden;
   }
   .dash h3 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .dash .yearbtns { display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
@@ -396,8 +422,8 @@
   .qlog .hint { font-size: 11px; color: var(--muted); width: 100%; }
 
   /* heatmap (GitHub 잔디) — 셀 크기는 JS가 컨테이너 너비 측정해 박는다 */
-  .heatmap-wrap { padding: 4px 0 2px; width: 100%; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
-  .heatmap-wrap.scroll { overflow-x: auto; padding-bottom: 6px; }
+  .heatmap-wrap { padding: 4px 0 2px; width: 100%; box-sizing: border-box; overflow: hidden; -webkit-overflow-scrolling: touch; }
+  .heatmap-wrap.scroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
   .heatmap {
     display: grid;
     grid-auto-flow: column;
@@ -442,23 +468,59 @@
   .htooltip.show { display: block; }
   .hcell:hover { outline: 1px solid #1f2a25; outline-offset: 1px; }
 
+  /* 대시보드 우측 미니 카드들 */
+  .dash-mini {
+    background: #fffbeb; border: 1px solid #fde68a;
+    border-radius: 10px; padding: 8px 14px;
+    display: flex; align-items: center; gap: 8px;
+    overflow: hidden; flex-shrink: 1; min-width: 0;
+  }
+  .dash-mini .dm-label { font-size: 11px; color: #92400e; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .dash-mini .dm-sep { color: #fcd34d; font-size: 12px; flex-shrink: 0; }
+  .dash-mini .dm-val { font-size: 15px; font-weight: 800; color: #92400e; white-space: nowrap; flex-shrink: 0; }
+  .dash-mini .dm-val small { font-size: 11px; font-weight: 500; margin-left: 1px; }
+  .dash-mini .dm-sub { font-size: 11px; color: #b45309; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .onthisday {
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+    padding: 8px 12px; margin-bottom: 7px; font-size: 12px;
+  }
+  .onthisday .otd-title { font-weight: 700; color: #92400e; margin-bottom: 5px; font-size: 12px; }
+  .otd-row { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+  .otd-row .otd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upcoming-wish {
+    background: #f5f3ff; border: 1px solid #ddd6fe;
+    border-radius: 8px; padding: 8px 12px; margin-top: 7px; font-size: 12px;
+  }
+  .upcoming-wish .uw-title { font-weight: 700; color: #5b21b6; margin-bottom: 5px; font-size: 12px; }
+  .uw-row { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+  .uw-row .uw-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .uw-row .uw-days { color: #5b21b6; font-weight: 700; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+
   /* 최근 인증 — 5개 정도 보이는 높이로 잘라내고 스크롤 */
   .feed-scroll {
-    max-height: 220px; overflow-y: auto; padding-right: 4px;
+    max-height: 200px; overflow-y: auto; padding-right: 4px;
   }
 
   .feed { font-size: 13px; }
   .feed .row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); align-items: center; min-width: 0; }
   .feed .row:last-child { border-bottom: 0; }
   .feed .date { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; min-width: 80px; flex-shrink: 0; }
-  .feed .mtn { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed .mtn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .feed .mtn-names { font-weight: 600; min-width: 0; }
   .feed .mreg { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 4px; }
-  .feed .who { font-size: 11px; padding: 2px 8px; border-radius: 99px; color: white; flex-shrink: 0; }
+  .feed .who { font-size: 11px; padding: 2px 8px; border-radius: 99px; color: white; flex-shrink: 0; margin-left: 1px; }
+  .feed .mtn-names + .who { margin-left: 14px; }
+  .feed .feed-dot { color: var(--muted); margin: 0 2px; font-weight: 400; }
+  .feed .row-together .date { display: flex; align-items: center; gap: 4px; }
+  .feed .together-badge { font-size: 11px; }
+  .feed .together-mtns { white-space: normal; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .feed .together-mtns .who { margin-right: 1px; }
   .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
 
   /* 모바일에서 히트맵 + 최근 인증 깨짐 방지 */
   @media (max-width: 600px) {
     .dash { padding: 12px; }
+    .dash-mini { margin-left: 0; width: 100%; }
     /* 히트맵: 셀 최소 크기 보장 위해 가로 스크롤. JS 가 .scroll 클래스 토글 */
     .heatmap-wrap.scroll .heatmap,
     .heatmap-wrap.scroll .month-row { width: max-content; }
@@ -467,9 +529,10 @@
     .feed { font-size: 12px; }
     .feed .row { gap: 6px; padding: 6px 0; flex-wrap: wrap; }
     .feed .date { font-size: 11px; min-width: 0; }
-    .feed .mtn { flex-basis: 100%; order: 3; margin-top: 2px; white-space: normal; }
-    .feed .mreg { display: block; margin: 1px 0 0; }
-    .feed .who { font-size: 10px; padding: 1px 7px; order: 2; }
+    .feed .mtn { flex-wrap: wrap; }
+    .feed .mtn-names { font-size: 12px; }
+    .feed .who { font-size: 10px; padding: 1px 7px; }
+    .feed .together-mtns { flex-wrap: wrap; }
   }
   .reco {
     background: var(--card); border-radius: 12px; padding: 14px; border: 1px solid var(--line);
@@ -572,7 +635,7 @@
     <nav class="tabs" id="tabs">
       <button class="tab active" data-tab="home">🏠 현황</button>
       <button class="tab" data-tab="log">✍️ 인증</button>
-      <button class="tab" data-tab="wish">🎯 위시리스트</button>
+      <button class="tab" data-tab="wish">🎯 위시</button>
     </nav>
     <div class="global-btns">
       <button id="btn-manage">⚙️ 멤버</button>
@@ -1040,6 +1103,76 @@ function wisherIds(mid) {
 }
 function regionGroup(reg) { return (reg || "").split(/[\/ ]/)[0]; }
 
+function computeTitles() {
+  if (state.users.length === 0) return new Map();
+
+  const stats = state.users.map(u => {
+    const uid = u.user_id;
+    const cnt = userClimbCount(uid);
+
+    let maxHeight = 0;
+    state.mountains.forEach(m => {
+      if (isClimbed(m.mountain_id, uid) && m.height > maxHeight) maxHeight = m.height;
+    });
+
+    let solo = 0;
+    state.mountains.forEach(m => {
+      const ids = climberIds(m.mountain_id);
+      if (ids.length === 1 && ids[0] === uid) solo++;
+    });
+
+    const regions = new Set();
+    state.mountains.forEach(m => {
+      if (isClimbed(m.mountain_id, uid)) regions.add(regionGroup(m.region));
+    });
+
+    const dates = [];
+    state.checks.forEach(c => {
+      if (c.user_id === uid && climbedRow(c) && c.climbed_at) {
+        const d = new Date(c.climbed_at);
+        if (!isNaN(d)) dates.push(d);
+      }
+    });
+    dates.sort((a, b) => a - b);
+    let avgGap = Infinity;
+    if (dates.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < dates.length; i++) sum += (dates[i] - dates[i-1]) / 86400000;
+      avgGap = sum / (dates.length - 1);
+    }
+
+    return { uid, cnt, maxHeight, solo, wishes: userWishCount(uid), regions: regions.size, avgGap };
+  });
+
+  const titles = new Map();
+  const assigned = new Set();
+
+  function award(stat, icon, label) {
+    if (stat && !titles.has(stat.uid)) {
+      titles.set(stat.uid, { icon, label });
+      assigned.add(stat.uid);
+    }
+  }
+
+  const best = (key, higher = true) => stats.reduce((a, b) =>
+    higher ? (b[key] > a[key] ? b : a) : (b[key] < a[key] ? b : a), stats[0]);
+
+  award(stats.find(s => s.cnt > 0 && s.cnt === best("cnt").cnt), "🧙", "산신령");
+  award(stats.find(s => s.maxHeight > 0 && s.maxHeight === best("maxHeight").maxHeight), "🏔️", "고봉 헌터");
+  award(stats.find(s => s.solo > 0 && s.solo === best("solo").solo), "🚶", "고독한 산꾼");
+  award(stats.find(s => s.regions > 0 && s.regions === best("regions").regions), "🗺️", "전국 탐험가");
+  award(stats.find(s => s.wishes > 0 && s.wishes === best("wishes").wishes), "🎯", "꿈꾸는 등산가");
+  const freqStat = stats.filter(s => s.avgGap !== Infinity);
+  if (freqStat.length) award(freqStat.reduce((a, b) => b.avgGap < a.avgGap ? b : a), "💨", "바람의 등산가");
+
+  stats.forEach(s => {
+    if (!titles.has(s.uid))
+      titles.set(s.uid, s.cnt === 0 ? { icon: "🌱", label: "등산 새싹" } : { icon: "🥾", label: "등산 마니아" });
+  });
+
+  return titles;
+}
+
 function renderMembers() {
   const host = document.getElementById("members");
   host.innerHTML = "";
@@ -1060,6 +1193,8 @@ function renderMembers() {
   const MEDAL = ["🥇","🥈","🥉"];
   const RANKCLS = ["gold","silver","bronze"];
 
+  const titles = computeTitles();
+
   ranked.forEach((row, rank) => {
     const u = row.u;
     const cnt = row.cnt;
@@ -1068,11 +1203,13 @@ function renderMembers() {
     const c = userColor(i);
     const medal = (rank < 3 && cnt > 0) ? MEDAL[rank] : "";
     const cls = "mcard" + (rank < 3 && cnt > 0 ? " " + RANKCLS[rank] : "");
+    const t = titles.get(u.user_id);
     const card = document.createElement("div");
     card.className = cls;
     card.innerHTML = `
       ${medal ? `<span class="medal" title="${rank+1}위">${medal}</span>` : ""}
       <div class="name"><span class="dot" style="background:${c}"></span>${escapeHtml(u.user_name)}</div>
+      ${t ? `<div class="title-badge">${t.icon} ${t.label}</div>` : ""}
       <div class="count">${cnt}<small> / ${total}</small></div>
       <div class="sub">${pct}% 완등 · ${rank+1}위</div>
       <div class="bar"><span style="width:${pct}%; background:${c}"></span></div>
@@ -1175,23 +1312,15 @@ const SEASONAL = {
 function renderRecos() {
   const total = state.users.length;
   const counts = state.mountains.map(m => ({m, ids: climberIds(m.mountain_id)}));
+  const now = new Date();
 
-  // 1) 한 명만 빠진 산
+  // --- 카드 1: 한 명만 빠진 산 ---
   const catchup = total >= 2
-    ? counts.filter(o => o.ids.length === total - 1).slice(0, 6)
+    ? counts.filter(o => o.ids.length === total - 1).sort(() => Math.random() - 0.5).slice(0, 6)
     : [];
 
-  // 2) 이번 달에 가기 좋은 산 (큐레이션 + 인증 상태)
-  const m = new Date().getMonth() + 1;
-  const sea = SEASONAL[m] || SEASONAL[5];
-  const seasonalItems = sea.picks.map(p => {
-    const mtn = state.mountains.find(mm => mm.mountain_name === p.name);
-    return { ...p, mountain: mtn };
-  }).filter(it => it.mountain);
-
   function who(ids) {
-    const not = state.users.filter(u => !ids.includes(u.user_id));
-    return not.map(u => u.user_name).join(", ");
+    return state.users.filter(u => !ids.includes(u.user_id)).map(u => u.user_name).join(", ");
   }
 
   const catchupHtml = catchup.length === 0
@@ -1200,104 +1329,134 @@ function renderRecos() {
         <li><span><b>${escapeHtml(o.m.mountain_name)}</b> <span class="who">${escapeHtml(o.m.region)}</span></span>
           <span class="who">${escapeHtml(who(o.ids))} 만 안 감</span></li>`).join("");
 
-  const seasonalHtml = seasonalItems.length === 0
-    ? '<li class="who">데이터 없음</li>'
-    : seasonalItems.map(o => {
-      const ids = climberIds(o.mountain.mountain_id);
-      const cnt = ids.length;
-      let status;
-      if (total > 0 && cnt === total) status = '<span class="who" style="color:#ec4899">♥ 다같이</span>';
-      else if (cnt === 0) status = '<span class="who">아직 아무도</span>';
-      else status = `<span class="who">${cnt}/${total}</span>`;
-      return `
-        <li><span><b>${escapeHtml(o.mountain.mountain_name)}</b> <span class="who">${escapeHtml(o.reason)}</span></span>
-          ${status}</li>`;
-    }).join("");
-
-  // 3) 에베레스트 (누적 고도) 계산
-  const totalHeight = counts.reduce((acc, o) => {
-    return acc + (Number(o.m.height || 0) * o.ids.length);
-  }, 0);
-
+  // --- 카드 2: 누적 고도 리포트 ---
+  const totalHeight = counts.reduce((acc, o) => acc + (Number(o.m.height || 0) * o.ids.length), 0);
   const everestCount = (totalHeight / 8848).toFixed(1);
+  const elevationHtml = `<li><span><b>우리 팀 누적 고도</b> <span class="who">${totalHeight.toLocaleString()}m</span></span>
+      <span class="who">에베레스트 정복 x${everestCount}</span></li>`;
+  const userHeights = state.users.map(u => {
+    const t = counts.reduce((acc, o) => o.ids.includes(u.user_id) ? acc + Number(o.m.height || 0) : acc, 0);
+    return { name: u.user_name, total: t };
+  }).sort((a, b) => b.total - a.total);
+  const userHeightsHtml = userHeights.map(uh => `
+    <li><span><b>${escapeHtml(uh.name)}</b> <span class="who">${uh.total.toLocaleString()}m</span></span>
+      <span class="who">${(uh.total / 8848).toFixed(1)} 에베레스트</span></li>`).join("");
 
-  const elevationHtml = `
-    <li>
-      <span><b>우리 팀 누적 고도</b> <span class="who">${totalHeight.toLocaleString()}m</span></span>
-      <span class="who">에베레스트 정복 x${everestCount}</span>
-    </li>
-  `;
-
-  // 4) 산행 궁합 (Best Duo) 계산
+  // --- 카드 3: 산행 궁합 (Best Duo) ---
   const pairsMap = {};
   counts.forEach(o => {
-    const p = o.ids; // climberIds(m.mountain_id) 결과값
-    if (p.length < 2) return; // 혼자 간 산은 제외
-
+    const p = o.ids;
+    if (p.length < 2) return;
     for (let i = 0; i < p.length; i++) {
       for (let j = i + 1; j < p.length; j++) {
-        // user_id를 user_name으로 변환
         const u1 = state.users.find(u => u.user_id === p[i])?.user_name || p[i];
         const u2 = state.users.find(u => u.user_id === p[j])?.user_name || p[j];
-        
         const pair = [u1, u2].sort().join(' & ');
         pairsMap[pair] = (pairsMap[pair] || 0) + 1;
       }
     }
   });
-
-  const sortedPairs = Object.entries(pairsMap)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-
-const chemistryHtml = sortedPairs.length === 0
+  const sortedPairs = Object.entries(pairsMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const DUOTAGS = ["💎 전설의 듀오","🔥 불멸의 파티원","🛡️ 든든한 등반 동료","⚔️ 숙련된 모험가","🌱 파티 모집 중"];
+  const chemistryHtml = sortedPairs.length === 0
     ? '<li class="who">아직 파티가 결성되지 않았습니다.</li>'
-    : sortedPairs.map(([pair, count], idx) => {
-        // 순위(idx)에 따라 무조건 칭호 부여
-        let tag = "";
-        if (idx === 0) tag = "💎 전설의 듀오";      // 1위
-        else if (idx === 1) tag = "🔥 불멸의 파티원"; // 2위
-        else if (idx === 2) tag = "🛡️ 든든한 등반 동료"; // 3위
-        else if (idx === 3) tag = "⚔️ 숙련된 모험가";   // 4위
-        else if (idx === 4) tag = "🌱 파티 모집 중";    // 5위
+    : sortedPairs.map(([pair, count], i) => `
+        <li><span><b style="color:#6366f1;margin-right:8px">RANK ${i+1}</b><b>${escapeHtml(pair)}</b></span>
+          <span class="who">${DUOTAGS[i]} <small style="opacity:.8">(${count}회)</small></span></li>`).join("");
 
-        return `
-          <li>
-            <span>
-              <b style="color: #6366f1; margin-right: 8px;">RANK ${idx + 1}</b>
-              <b>${escapeHtml(pair)}</b>
-            </span>
-            <span class="who">${tag} <small style="opacity: 0.8;">(${count}회)</small></span>
-          </li>`;
+  // --- 카드 4: 정복 못 한 최고봉 TOP 5 ---
+  const unclimbed = state.mountains
+    .filter(m => climberIds(m.mountain_id).length === 0)
+    .sort((a, b) => b.height - a.height)
+    .slice(0, 5);
+  const topUnclimbedHtml = unclimbed.length === 0
+    ? '<li class="who">팀이 간 적 없는 산이 없어요! 🎉</li>'
+    : unclimbed.map((m, i) => `
+        <li><span><b>${i+1}. ${escapeHtml(m.mountain_name)}</b> <span class="who">${escapeHtml(m.region)}</span></span>
+          <span class="who">${Number(m.height).toLocaleString()}m</span></li>`).join("");
+
+  // --- 카드 5: 완등 예상일 계산기 ---
+  const completionHtml = state.users.length === 0
+    ? '<li class="who">멤버가 없어요</li>'
+    : state.users.map(u => {
+        const cnt = userClimbCount(u.user_id);
+        const remaining = state.mountains.length - cnt;
+        if (remaining === 0) return `<li><span><b>${escapeHtml(u.user_name)}</b></span><span class="who" style="color:#ec4899">🎉 완등!</span></li>`;
+        const dates = [];
+        state.checks.forEach(c => {
+          if (c.user_id === u.user_id && climbedRow(c) && c.climbed_at) {
+            const d = new Date(c.climbed_at);
+            if (!isNaN(d)) dates.push(d);
+          }
+        });
+        if (dates.length < 2) return `<li><span><b>${escapeHtml(u.user_name)}</b> <span class="who">${cnt}좌 달성</span></span><span class="who">데이터 부족</span></li>`;
+        dates.sort((a, b) => a - b);
+        const monthsElapsed = (now - dates[0]) / (1000 * 60 * 60 * 24 * 30.44);
+        const rate = monthsElapsed > 0 ? cnt / monthsElapsed : 0;
+        if (rate <= 0) return `<li><span><b>${escapeHtml(u.user_name)}</b> <span class="who">${cnt}좌 달성</span></span><span class="who">계산 불가</span></li>`;
+        const expected = new Date(now.getTime() + (remaining / rate) * 30.44 * 24 * 60 * 60 * 1000);
+        return `<li><span><b>${escapeHtml(u.user_name)}</b> <span class="who">${remaining}좌 남음 · 월 ${rate.toFixed(1)}좌 페이스</span></span>
+          <span class="who">${expected.getFullYear()}년 ${expected.getMonth()+1}월 예상</span></li>`;
       }).join("");
-  // 5) 개인별 누적 고도 계산
-  const userHeights = state.users.map(u => {
-    // 해당 유저가 방문한 산들만 필터링해서 고도 합산
-    const total = counts.reduce((acc, o) => {
-      return o.ids.includes(u.user_id) ? acc + Number(o.m.height || 0) : acc;
-    }, 0);
-    
-    return { name: u.user_name, total };
-  }).sort((a, b) => b.total - a.total); // 높이순 정렬
 
-  const userHeightsHtml = userHeights.map(uh => `
-    <li>
-      <span><b>${escapeHtml(uh.name)}</b> <span class="who">${uh.total.toLocaleString()}m</span></span>
-      <span class="who">${(uh.total / 8848).toFixed(1)} 에베레스트</span>
-    </li>
-  `).join("");
+  // --- 카드 6: 최장 산행 공백 ---
+  const gapItems = state.users.map(u => {
+    const dates = [];
+    state.checks.forEach(c => {
+      if (c.user_id === u.user_id && climbedRow(c) && c.climbed_at) {
+        const d = new Date(c.climbed_at);
+        if (!isNaN(d)) dates.push(d);
+      }
+    });
+    if (dates.length === 0) return { name: u.user_name, days: null, last: null };
+    const last = dates.reduce((a, b) => a > b ? a : b);
+    return { name: u.user_name, days: Math.floor((now - last) / 86400000), last };
+  }).sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
+  const gapHtml = gapItems.length === 0
+    ? '<li class="who">멤버가 없어요</li>'
+    : gapItems.map(g => {
+        if (g.days === null) return `<li><span><b>${escapeHtml(g.name)}</b></span><span class="who">기록 없음</span></li>`;
+        const tag = g.days >= 60 ? "😴 오랫동안 쉬는 중" : g.days >= 30 ? "🥱 슬슬 가야할 때" : g.days >= 14 ? "🙂 잠시 충전 중" : "🔥 활발하게 활동 중";
+        const mo = g.last.getMonth() + 1, da = g.last.getDate();
+        return `<li><span><b>${escapeHtml(g.name)}</b> <span class="who">마지막 ${mo}/${da}</span></span>
+          <span class="who">${g.days}일 공백 · ${tag}</span></li>`;
+      }).join("");
+
+  // --- 캐러셀 렌더 (3개씩 2세트) ---
+  const pages = [
+    [
+      { title: "🎯 한 명만 빠진 산",     body: catchupHtml },
+      { title: "🏔️ 누적 고도 리포트",    body: elevationHtml + '<li style="list-style:none;margin:4px 0 2px"><small class="who">🏃 멤버별 기여도</small></li>' + userHeightsHtml },
+      { title: "🤝 산행 궁합 (Best Duo)", body: chemistryHtml },
+    ],
+    [
+      { title: "🏔️ 아직 못 간 최고봉 TOP 5", body: topUnclimbedHtml },
+      { title: "📅 완등 예상일 계산기",        body: completionHtml },
+      { title: "😴 최장 산행 공백",            body: gapHtml },
+    ],
+  ];
+
+  if (state.recoIdx === undefined) state.recoIdx = 0;
+  state.recoIdx = Math.min(Math.max(state.recoIdx, 0), pages.length - 1);
+  const idx = state.recoIdx;
+
+  const dots = pages.map((_, i) => `<span class="rdot${i === idx ? ' active' : ''}"></span>`).join("");
+  const animClass = state.recoDir ? ` anim-${state.recoDir}` : "";
+  state.recoDir = null;
+  const gridHtml = pages[idx].map(c => `<div class="reco"><h3>${c.title}</h3><ul>${c.body}</ul></div>`).join("");
 
   document.getElementById("recos").innerHTML = `
-    <div class="reco"><h3>🎯 한 명만 빠진 산</h3><ul>${catchupHtml}</ul></div>
-    <!-- <div class="reco"><h3>${sea.emoji} ${escapeHtml(sea.title)}</h3><ul>${seasonalHtml}</ul></div> -->
-    <div class="reco"><h3>🏔️ 누적 고도 리포트</h3>
-      <ul> ${elevationHtml}
-        <li style="list-style: none; margin-bottom: 5px;"><small class="who">🏃 멤버별 기여도</small></li>
-        ${userHeightsHtml}
-      </ul>
+    <div class="reco-nav-row">
+      <button class="reco-nav-btn" id="reco-prev" ${idx === 0 ? 'disabled' : ''}>‹</button>
+      <span class="reco-nav-label">${idx + 1} / ${pages.length}</span>
+      <button class="reco-nav-btn" id="reco-next" ${idx === pages.length - 1 ? 'disabled' : ''}>›</button>
     </div>
-    <div class="reco"> <h3>🤝 우리의 산행 궁합 (Best Duo)</h3><ul>${chemistryHtml}</ul></div>
+    <div class="recos-grid${animClass}">${gridHtml}</div>
+    <div class="reco-dots">${dots}</div>
   `;
+
+  document.getElementById("reco-prev").onclick = () => { state.recoDir = "prev"; state.recoIdx = idx - 1; renderRecos(); };
+  document.getElementById("reco-next").onclick = () => { state.recoDir = "next"; state.recoIdx = idx + 1; renderRecos(); };
 }
 
 // ============================================================================
@@ -1440,20 +1599,121 @@ function renderDashboard() {
     `;
   }
 
-  // 최근 인증 피드 (선택 연도 무관, 최근 30개까지 — 우측 스크롤)
-  const recent = dated.slice().sort((a,b) => b.dt - a.dt).slice(0, 30);
-  const feedHtml = recent.length === 0
-    ? '<div class="empty">아직 등록된 인증이 없어요. 위 "🥾 인증 등록"에서 추가해보세요.</div>'
-    : recent.map(c => {
+  // 이번 달 현황
+  const thisMonth = today.getMonth() + 1;
+  const thisYear = today.getFullYear();
+  const thisMonthChecks = dated.filter(c => c.year === thisYear && c.month === thisMonth);
+  const monthUserMap = {};
+  thisMonthChecks.forEach(c => monthUserMap[c.user_id] = (monthUserMap[c.user_id] || 0) + 1);
+  const topMonthEntry = Object.entries(monthUserMap).sort((a,b) => b[1]-a[1])[0];
+  const topMonthUser = topMonthEntry ? userById.get(+topMonthEntry[0]) : null;
+  const monthMiniHtml = `<div class="dash-mini">
+    <span class="dm-label">📅 ${thisMonth}월</span>
+    <span class="dm-sep">·</span>
+    <span class="dm-val">${thisMonthChecks.length}<small>건</small></span>
+    ${topMonthUser ? `<span class="dm-sep">·</span><span class="dm-sub">🏃 ${escapeHtml(topMonthUser.user_name)} ${topMonthEntry[1]}건 최다</span>` : `<span class="dm-sep">·</span><span class="dm-sub">아직 기록 없음</span>`}
+  </div>`;
+
+  // 오늘 이 날
+  const onThisDayList = dated.filter(c => {
+    const d = new Date(c.climbed_at);
+    return d.getMonth() === today.getMonth() && d.getDate() === today.getDate() && d.getFullYear() !== today.getFullYear();
+  }).sort((a, b) => b.dt - a.dt).slice(0, 3);
+  const onThisDayHtml = onThisDayList.length === 0 ? "" : `<div class="onthisday">
+    <div class="otd-title">📸 오늘 이 날</div>
+    ${onThisDayList.map(c => {
       const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
       const u = userById.get(c.user_id);
       const i = userIdx.get(c.user_id) ?? 0;
-      return `<div class="row">
-        <div class="date">${escapeHtml(c.climbed_at)}</div>
-        <div class="mtn">${m ? escapeHtml(m.mountain_name) : "?"}<span class="mreg">${m ? escapeHtml(m.region) : ""}</span></div>
-        <span class="who" style="background:${userColor(i)}">${u ? escapeHtml(u.user_name) : "?"}</span>
+      return `<div class="otd-row">
+        <span class="who" style="background:${userColor(i)};font-size:10px;padding:1px 7px">${u ? escapeHtml(u.user_name) : "?"}</span>
+        <span class="otd-name">${m ? escapeHtml(m.mountain_name) : "?"}</span>
+        <span style="color:var(--muted);font-size:11px;white-space:nowrap;flex-shrink:0">${new Date(c.climbed_at).getFullYear()}년</span>
+      </div>`;
+    }).join("")}
+  </div>`;
+
+  // 최근 인증 피드 — 같은 날짜 묶기, 최근 30건
+  const recent = dated.slice().sort((a,b) => b.dt - a.dt).slice(0, 30);
+  const dateOrder = [];
+  const dateGroups = new Map();
+  recent.forEach(c => {
+    if (!dateGroups.has(c.climbed_at)) { dateGroups.set(c.climbed_at, []); dateOrder.push(c.climbed_at); }
+    dateGroups.get(c.climbed_at).push(c);
+  });
+  const feedHtml = dateOrder.length === 0
+    ? '<div class="empty">아직 등록된 인증이 없어요.</div>'
+    : dateOrder.map(date => {
+      const entries = dateGroups.get(date);
+      const distinctUsers = new Set(entries.map(c => c.user_id));
+      const isTogether = distinctUsers.size > 1; // 실제 여러 명인 경우만 함께
+
+      if (!isTogether) {
+        // 한 명이 산 하나 or 여러 개 — 일반 행으로
+        const uid = entries[0].user_id;
+        const u = userById.get(uid);
+        const i = userIdx.get(uid) ?? 0;
+        const mtns = entries.map(c => {
+          const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
+          return m ? escapeHtml(m.mountain_name) : "?";
+        }).join('<span class="feed-dot">·</span>');
+        return `<div class="row">
+          <div class="date">${date}</div>
+          <div class="mtn"><span class="mtn-names">${mtns}</span><span class="who" style="background:${userColor(i)}">${u ? escapeHtml(u.user_name) : "?"}</span></div>
+        </div>`;
+      }
+
+      // 여러 명이 같은 날 — 산별 유저셋 묶기 (중복 뱃지 방지)
+      const mtnMap = new Map();
+      entries.forEach(c => {
+        const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
+        const key = m ? m.mountain_id : "?";
+        if (!mtnMap.has(key)) mtnMap.set(key, { name: m ? escapeHtml(m.mountain_name) : "?", userMap: new Map() });
+        const u = userById.get(c.user_id);
+        const i = userIdx.get(c.user_id) ?? 0;
+        mtnMap.get(key).userMap.set(c.user_id, `<span class="who" style="background:${userColor(i)}">${u ? escapeHtml(u.user_name) : "?"}</span>`);
+      });
+      // 같은 유저셋인 산들을 묶어 뱃지 중복 방지
+      const sigMap = new Map();
+      mtnMap.forEach(({ name, userMap }) => {
+        const sig = Array.from(userMap.keys()).sort().join(",");
+        if (!sigMap.has(sig)) sigMap.set(sig, { names: [], badges: Array.from(userMap.values()) });
+        sigMap.get(sig).names.push(name);
+      });
+      const pills = Array.from(sigMap.values())
+        .map(({ names, badges }) => `<span class="mtn-names">${names.join('<span class="feed-dot">·</span>')}</span>${badges.join("")}`)
+        .join('<span class="feed-dot">·</span>');
+      return `<div class="row row-together">
+        <div class="date">${date}</div>
+        <div class="mtn together-mtns">${pills}</div>
       </div>`;
     }).join("");
+
+  // 다가오는 위시 일정
+  const upcoming = [];
+  state.checks.forEach(c => {
+    if (wishRow(c) && c.climbed_at) {
+      const d = new Date(c.climbed_at);
+      if (!isNaN(d) && d >= today) {
+        const u = userById.get(c.user_id);
+        const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
+        if (u && m) upcoming.push({ ...c, dt: d, u, m });
+      }
+    }
+  });
+  upcoming.sort((a, b) => a.dt - b.dt);
+  const upcomingHtml = upcoming.length === 0 ? "" : `<div class="upcoming-wish">
+    <div class="uw-title">🗓️ 다가오는 위시 일정</div>
+    ${upcoming.slice(0, 3).map(w => {
+      const i = userIdx.get(w.user_id) ?? 0;
+      const daysLeft = Math.ceil((w.dt - today) / 86400000);
+      return `<div class="uw-row">
+        <span class="who" style="background:${userColor(i)};font-size:10px;padding:1px 7px">${escapeHtml(w.u.user_name)}</span>
+        <span class="uw-name">${escapeHtml(w.m.mountain_name)}</span>
+        <span class="uw-days">${daysLeft}일 후</span>
+      </div>`;
+    }).join("")}
+  </div>`;
 
   document.getElementById("dash").innerHTML = `
     <h3>📊 인증 활동 <span class="yearbtns">${yearBtns}</span></h3>
@@ -1479,7 +1739,8 @@ function renderDashboard() {
         </div>
       </div>
       <div>
-        <div class="sub" style="font-weight:600;color:var(--ink);margin-bottom:6px">🕒 최근 인증 (전체 기간)</div>
+        ${onThisDayHtml}
+        <div class="sub" style="font-weight:600;color:var(--ink);margin-bottom:6px">🕒 최근 인증</div>
         <div class="feed feed-scroll">${feedHtml}</div>
       </div>
     </div>
