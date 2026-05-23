@@ -278,7 +278,7 @@ function renderMembers() {
     card.innerHTML = `
       ${medal ? `<span class="medal" title="${rank+1}위">${medal}</span>` : ""}
       <div class="name"><span class="dot" style="background:${c}"></span>${escapeHtml(u.user_name)}</div>
-      ${t ? `<div class="title-badge">${t.icon} ${t.label}</div>` : ""}
+      ${/* t ? `<div class="title-badge">${t.icon} ${t.label}</div>` : */ ""}
       <div class="count">${cnt}<small> / ${total}</small></div>
       <div class="sub">${pct}% 완등 · ${rank+1}위</div>
       <div class="bar"><span style="width:${pct}%; background:${c}"></span></div>
@@ -1048,10 +1048,59 @@ function passFilter(m) {
   return true;
 }
 
+function renderUpcomingHome() {
+  const el = document.getElementById("upcoming-home");
+  if (!el) return;
+  const today = new Date();
+  const userById = new Map(state.users.map(u => [u.user_id, u]));
+  const userIdx = new Map(state.users.map((u, i) => [u.user_id, i]));
+  const mtnById = new Map(state.mountains.map(m => [m.mountain_id, m]));
+  const upcoming = [];
+  state.checks.forEach(c => {
+    if (!wishRow(c) || !c.climbed_at) return;
+    const d = new Date(c.climbed_at);
+    if (isNaN(d) || d < today) return;
+    upcoming.push({ ...c, dt: d, daysLeft: Math.ceil((d - today) / 86400000) });
+  });
+  upcoming.sort((a, b) => a.dt - b.dt);
+  if (upcoming.length === 0) { el.innerHTML = ""; return; }
+  // 같은 산끼리 묶기 — 가장 가까운 날짜 기준
+  const grouped = new Map();
+  upcoming.forEach(w => {
+    const key = w.mountain_id;
+    if (!grouped.has(key)) grouped.set(key, { mountain_id: key, entries: [], minDays: w.daysLeft });
+    const g = grouped.get(key);
+    g.entries.push(w);
+    if (w.daysLeft < g.minDays) g.minDays = w.daysLeft;
+  });
+  const groups = Array.from(grouped.values()).sort((a, b) => a.minDays - b.minDays).slice(0, 5);
+
+  const items = groups.map(g => {
+    const m = mtnById.get(g.mountain_id);
+    const people = g.entries.map(w => {
+      const i = userIdx.get(w.user_id) ?? 0;
+      const u = userById.get(w.user_id);
+      return `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--muted)"><span style="width:7px;height:7px;border-radius:50%;background:${userColor(i)};flex-shrink:0"></span>${escapeHtml(u ? u.user_name : "?")}</span>`;
+    }).join('<span style="color:var(--line)">·</span>');
+    const badge = g.minDays === 0 ? "🔥 D-day" : `D-${g.minDays}`;
+    const badgeCls = g.minDays <= 3 ? "urgent" : "future";
+    return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;background:white;border:1px solid #fcd34d;border-radius:99px;font-size:12px">
+      <b>${escapeHtml(m ? m.mountain_name : "?")}</b>
+      ${people}
+      <span class="dbadge ${badgeCls}">${badge}</span>
+    </span>`;
+  }).join("");
+  el.innerHTML = `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin-bottom:14px">
+    <div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:8px">🗓️ 다가오는 일정</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${items}</div>
+  </div>`;
+}
+
 function renderAll() {
   renderMembers();
   renderStats();
   renderRecos();
+  renderUpcomingHome();
   renderDashboard();
   renderMap();
   renderQuickLog();
