@@ -582,4 +582,4 @@
     display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
     background: #eef2ee; border-radius: 99px; font-size: 12px;
   }
-  .userchip button { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 0; font-size: 13px; }
+  .userchip button { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 0; font-size: 13px; }
