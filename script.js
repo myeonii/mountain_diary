@@ -683,25 +683,6 @@ function renderDashboard() {
     ${topMonthUser ? `<span class="dm-sep">·</span><span class="dm-sub">🏃 ${escapeHtml(topMonthUser.user_name)} ${topMonthEntry[1]}건 최다</span>` : `<span class="dm-sep">·</span><span class="dm-sub">아직 기록 없음</span>`}
   </div>`;
 
-  // 오늘 이 날
-  const onThisDayList = dated.filter(c => {
-    const d = new Date(c.climbed_at);
-    return d.getMonth() === today.getMonth() && d.getDate() === today.getDate() && d.getFullYear() !== today.getFullYear();
-  }).sort((a, b) => b.dt - a.dt).slice(0, 3);
-  const onThisDayHtml = onThisDayList.length === 0 ? "" : `<div class="onthisday">
-    <div class="otd-title">📸 오늘 이 날</div>
-    ${onThisDayList.map(c => {
-      const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
-      const u = userById.get(c.user_id);
-      const i = userIdx.get(c.user_id) ?? 0;
-      return `<div class="otd-row">
-        <span class="who" style="background:${userColor(i)};font-size:10px;padding:1px 7px">${u ? escapeHtml(u.user_name) : "?"}</span>
-        <span class="otd-name">${m ? escapeHtml(m.mountain_name) : "?"}</span>
-        <span style="color:var(--muted);font-size:11px;white-space:nowrap;flex-shrink:0">${new Date(c.climbed_at).getFullYear()}년</span>
-      </div>`;
-    }).join("")}
-  </div>`;
-
   // 최근 인증 피드 — 같은 날짜 묶기, 최근 30건
   const recent = dated.slice().sort((a,b) => b.dt - a.dt).slice(0, 30);
   const dateOrder = [];
@@ -808,7 +789,6 @@ function renderDashboard() {
         </div>
       </div>
       <div>
-        ${onThisDayHtml}
         <div class="sub" style="font-weight:600;color:var(--ink);margin-bottom:6px">🕒 최근 인증</div>
         <div class="feed feed-scroll">${feedHtml}</div>
       </div>
@@ -1403,7 +1383,13 @@ async function onWishComplete(e) {
   try {
     const rows = await Q.completeWish(+cid, date);
     const newRow = Array.isArray(rows) ? rows[0] : rows;
-    state.checks.set(mid + ":" + uid, newRow);
+    if (newRow && newRow.user_id != null) {
+      state.checks.set(newRow.mountain_id + ":" + newRow.user_id, newRow);
+    } else {
+      // 응답이 비어도 로컬 상태는 갱신 (undefined 저장 방지)
+      const existing = state.checks.get(mid + ":" + uid);
+      if (existing) { existing.status = 1; existing.climbed_at = date; }
+    }
     renderAll();
     flash(`🎉 ${m ? m.mountain_name : '?'} 인증 완료!`);
   } catch (err) {
