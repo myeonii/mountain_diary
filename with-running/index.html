@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>같이 뛰자 — 미현 & 현주</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #FAFAFA;
+  --card: #FFFFFF;
+  --text: #1A1A1A;
+  --sub: #6B6B6B;
+  --muted: #B5B5B5;
+  --line: #ECECEC;
+  --line-strong: #DDD;
+  --mh: #A8C8E8;
+  --mh-strong: #7FA8D2;
+  --mh-bg: #EDF4FB;
+  --mh-text: #2d4d6e;
+  --hj: #F4A8B4;
+  --hj-strong: #E8869B;
+  --hj-bg: #FDF1F4;
+  --hj-text: #6b3942;
+  --accent: #111111;
+  --gold: #F2C94C;
+  --gold-bg: #FFF8E1;
+  --gold-text: #6b5a00;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 120px; }
+
+header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; gap: 8px; }
+header h1 { font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -1px; }
+.dday { padding: 7px 12px; border: 1px solid #F6E3A8; border-radius: 100px; background: var(--gold-bg); color: #8a7400; font-size: 13px; font-weight: 800; letter-spacing: 0; white-space: nowrap; font-family: inherit; cursor: pointer; flex-shrink: 0; }
+.dday:hover { background: #FDF3D4; }
+.dday.today { background: var(--gold); border-color: var(--gold); color: var(--gold-text); }
+.dday.unset { color: #b3a06a; border-style: dashed; font-weight: 700; }
+.dday.unset:hover { color: #8a7400; }
+header .sub { color: var(--sub); font-size: 14px; margin-top: 5px; }
+.header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.scope-inline { display: flex; gap: 1px; background: #F2F2F2; padding: 4px; border-radius: 100px; }
+.scope-inline button { background: transparent; border: 0; padding: 8px 14px; border-radius: 100px; font-size: 14px; font-weight: 700; color: var(--sub); cursor: pointer; white-space: nowrap; font-family: inherit; }
+.scope-inline button.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.scope-inline button[data-scope="미현"].active { color: var(--mh-text); background: var(--mh-bg); }
+.scope-inline button[data-scope="현주"].active { color: var(--hj-text); background: var(--hj-bg); }
+.header-add-btn { background: var(--accent); color: #fff; border: 0; width: 38px; height: 38px; border-radius: 50%; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding-bottom: 2px; }
+.header-add-btn:hover { opacity: .85; }
+
+button { font-family: inherit; cursor: pointer; }
+.btn { background: var(--accent); color: #fff; border: 0; padding: 13px 22px; border-radius: 100px; font-weight: 700; font-size: 15px; }
+.btn:hover { opacity: .9; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line-strong); padding: 10px 16px; border-radius: 100px; font-weight: 600; font-size: 14px; }
+.btn-ghost:hover { background: #F2F2F2; }
+.btn-ghost.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+section { margin-bottom: 28px; }
+.section-title { font-size: 13px; font-weight: 800; color: var(--sub); margin-bottom: 12px; letter-spacing: 1.2px; text-transform: uppercase; }
+
+.card { background: var(--card); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; }
+
+/* ===== User goal cards ===== */
+.users-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.user-card { padding: 20px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); position: relative; }
+.user-card.mh { background: var(--mh-bg); border-color: #d6e6f5; }
+.user-card.hj { background: var(--hj-bg); border-color: #fadfe5; }
+.user-card .name { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.user-card .dot { width: 9px; height: 9px; border-radius: 50%; }
+.user-card .dot.mh { background: var(--mh-strong); }
+.user-card .dot.hj { background: var(--hj-strong); }
+.user-card .goal-label { color: var(--sub); font-size: 14px; margin-top: 10px; }
+.user-card .progress-num { font-size: 34px; font-weight: 900; margin-top: 12px; letter-spacing: -1px; line-height: 1; }
+.user-card .progress-num small { font-size: 13px; font-weight: 600; color: var(--sub); margin-left: 4px; letter-spacing: 0; }
+.progress-bar { height: 8px; background: rgba(0,0,0,0.07); border-radius: 100px; overflow: hidden; margin-top: 12px; }
+.progress-bar .fill { height: 100%; transition: width .5s cubic-bezier(.4,0,.2,1); border-radius: 100px; }
+.progress-bar .fill.mh { background: var(--mh-strong); }
+.progress-bar .fill.hj { background: var(--hj-strong); }
+.user-card .edit { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.75); border: 0; border-radius: 100px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--sub); cursor: pointer; }
+.user-card .edit:hover { background: #fff; color: var(--text); }
+.user-card .streak { display: flex; gap: 6px; margin-top: 12px; font-size: 13px; flex-wrap: nowrap; overflow: hidden; }
+.user-card .streak .chip { background: rgba(255,255,255,0.7); padding: 5px 10px; border-radius: 100px; white-space: nowrap; }
+
+/* ===== Activity (calendar + chart side-by-side) ===== */
+.activity-row { display: grid; grid-template-columns: 360px 1fr; gap: 14px; align-items: stretch; }
+.activity-row > .card { display: flex; flex-direction: column; }
+@media (max-width: 760px) { .activity-row { grid-template-columns: 1fr; } }
+
+/* ===== Activity chart ===== */
+.chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; flex-wrap: wrap; }
+.chart-title { font-size: 16px; font-weight: 800; color: var(--text); }
+.chart-wrap { position: relative; }
+.act-chart { display: flex; gap: 4px; align-items: flex-end; height: 200px; padding: 0 2px; }
+.act-bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; cursor: default; }
+.act-bar:hover .act-bar-fill { filter: brightness(.88); }
+.act-bar:hover .act-bar-label { color: var(--text); }
+
+/* ===== Chart tooltip ===== */
+.chart-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; visibility: hidden; transform: translate(-50%, -100%); background: rgba(26,26,26,.92); color: #fff; padding: 6px 11px; border-radius: 100px; font-size: 14px; line-height: 1.4; white-space: nowrap; transition: opacity .1s ease; display: flex; align-items: center; gap: 8px; }
+.chart-tip.show { opacity: 1; visibility: visible; }
+.chart-tip .ct-date { font-weight: 800; }
+.chart-tip .ct-sep { width: 1px; height: 12px; background: rgba(255,255,255,.28); }
+.chart-tip .ct-val { display: inline-flex; align-items: center; gap: 5px; color: rgba(255,255,255,.92); }
+.chart-tip .ct-val .sw { width: 8px; height: 8px; border-radius: 50%; }
+.chart-tip .ct-val .sw.mh { background: var(--mh); }
+.chart-tip .ct-val .sw.hj { background: var(--hj); }
+.act-bar:hover .act-bar-fill.zero { filter: none; } /* 기록 없는 날은 반응 없음 */
+.act-bar-stack { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; height: 160px; gap: 2px; }
+.act-bar-fill { width: 100%; border-radius: 3px 3px 0 0; min-height: 0; transition: height .35s ease; }
+.act-bar-fill.mh { background: var(--mh); }
+.act-bar-fill.hj { background: var(--hj); }
+.act-bar-fill.zero { background: rgba(0,0,0,0.05); border-radius: 3px; min-height: 3px; }
+.act-bar-label { font-size: 13px; color: var(--sub); text-align: center; font-weight: 700; line-height: 1.2; min-height: 15px; }
+.act-bar-total { font-size: 13px; color: var(--text); font-weight: 800; }
+.act-bar.narrow .act-bar-total { display: none; }
+.chart-legend { display: flex; gap: 18px; justify-content: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; color: var(--sub); }
+.chart-legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.chart-legend .sw.mh { background: var(--mh); }
+.chart-legend .sw.hj { background: var(--hj); }
+.act-stats { display: flex; gap: 20px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.act-stats .stat { font-size: 14px; color: var(--sub); }
+.act-stats .stat strong { color: var(--text); font-size: 23px; font-weight: 900; display: block; letter-spacing: -.5px; margin-bottom: 2px; }
+
+/* ===== Calendar ===== */
+.cal-card { padding: 18px; }
+/* 달 이름 길이(8월/12월)가 바뀌어도 오른쪽 토글이 밀리지 않도록 nowrap + 고정폭 */
+.calendar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: nowrap; }
+.cal-nav { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.cal-nav button { background: transparent; border: 1px solid var(--line-strong); border-radius: 100px; width: 30px; height: 30px; font-size: 16px; padding: 0; line-height: 1; color: var(--text); flex-shrink: 0; }
+.cal-nav button:hover { background: #F2F2F2; }
+.cal-month { font-size: 16px; font-weight: 800; width: 92px; text-align: center; white-space: nowrap; }
+.user-toggle { display: flex; gap: 2px; background: #F2F2F2; padding: 3px; border-radius: 100px; flex-shrink: 0; }
+.user-toggle button { background: transparent; border: 0; padding: 7px 9px; border-radius: 100px; font-size: 14px; color: var(--sub); cursor: pointer; font-family: inherit; white-space: nowrap; }
+.user-toggle button.active { background: #fff; color: var(--text); font-weight: 700; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-day { aspect-ratio: 1; border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--sub); position: relative; background: #FAFAFA; padding: 2px 0; }
+.cal-day.empty { background: transparent; }
+.cal-day.today { border: 2px solid var(--accent); font-weight: 900; color: var(--text); background: #fff; }
+.cal-day.both { background: linear-gradient(135deg, var(--mh-bg) 50%, var(--hj-bg) 50%); }
+.cal-day.mh-only { background: var(--mh-bg); }
+.cal-day.hj-only { background: var(--hj-bg); }
+.cal-day .num { font-size: 15px; line-height: 1; font-weight: 600; }
+.cal-day .dots { display: flex; gap: 3px; margin-top: 4px; min-height: 6px; }
+.cal-day .dots span { width: 6px; height: 6px; border-radius: 50%; }
+.cal-day .dots .mh { background: var(--mh-strong); }
+.cal-day .dots .hj { background: var(--hj-strong); }
+.cal-weekday { font-size: 13px; color: var(--muted); text-align: center; padding: 4px 0; font-weight: 700; }
+.cal-summary { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.cal-sum-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.cal-sum-item { min-width: 0; }
+.cal-sum-item.together { padding-left: 8px; border-left: 1px solid var(--line); }
+.cal-sum-item .cs-name { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--sub); font-weight: 600; white-space: nowrap; }
+.cal-sum-item .cs-name .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.cal-sum-item .cs-name .dot.mh { background: var(--mh-strong); }
+.cal-sum-item .cs-name .dot.hj { background: var(--hj-strong); }
+/* 거리가 세 자리(100km+)로 길어지면 넘치지 않고 줄만 바뀌도록 */
+.cal-sum-item .cs-stat { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.cal-sum-item .cs-stat b { font-size: 18px; font-weight: 900; letter-spacing: -.5px; white-space: nowrap; }
+.cal-sum-item .cs-stat b small { font-size: 13px; font-weight: 700; color: var(--sub); letter-spacing: 0; margin-left: 1px; }
+
+/* ===== Feed list ===== */
+.feed-item { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; align-items: center; }
+.feed-item .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #fff; flex-shrink: 0; }
+.feed-item .avatar.mh { background: var(--mh-strong); }
+.feed-item .avatar.hj { background: var(--hj-strong); }
+.feed-item .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; overflow: hidden; }
+.feed-item .name { font-weight: 800; font-size: 15px; white-space: nowrap; }
+.feed-item .date { color: var(--muted); font-size: 14px; white-space: nowrap; }
+/* km·시간·페이스·kcal은 항상 한 묶음으로 같은 줄에 */
+.feed-item .f-stats { display: flex; align-items: baseline; gap: 14px; flex-wrap: nowrap; flex-shrink: 0; }
+.feed-item .stat { font-size: 14px; color: var(--sub); white-space: nowrap; }
+.feed-item .stat strong { font-size: 17px; font-weight: 800; color: var(--text); letter-spacing: -.3px; margin-right: 2px; }
+.feed-item .memo-text { font-size: 14px; color: var(--muted); min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-item .actions { display: flex; gap: 8px; flex-shrink: 0; margin-left: 10px; }
+.feed-item .edit, .feed-item .delete { border: 1px solid var(--line); background: #fff; border-radius: 100px; padding: 5px 11px; font-size: 12px; cursor: pointer; font-family: inherit; color: var(--muted); }
+.feed-item .edit:hover { background: #F2F2F2; color: var(--text); }
+.feed-item .delete:hover { background: #FFF0F0; border-color: #F3C2C2; color: #B84040; }
+
+/* ===== Feed expand/collapse ===== */
+.feed-toggle-btn { background: transparent; border: 1px solid var(--line-strong); border-radius: 100px; padding: 11px 20px; font-size: 14px; font-weight: 700; color: var(--text); cursor: pointer; margin-top: 12px; width: 100%; }
+.feed-toggle-btn:hover { background: #F2F2F2; }
+
+/* ===== Floating add button ===== */
+.fab { position: fixed; right: 24px; bottom: 24px; background: var(--accent); color: #fff; border: 0; width: 58px; height: 58px; border-radius: 50%; font-size: 30px; box-shadow: 0 6px 20px rgba(0,0,0,0.22); cursor: pointer; line-height: 0; padding-bottom: 4px; z-index: 50; }
+.fab:hover { transform: translateY(-2px); transition: transform .2s; }
+
+/* ===== Modal ===== */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: flex-end; justify-content: center; z-index: 100; }
+.modal-bg.show { display: flex; }
+.modal { background: #fff; border-radius: 20px 20px 0 0; padding: 24px 22px 30px; max-width: 480px; width: 100%; max-height: 92vh; overflow-y: auto; }
+@media (min-width: 600px) { .modal-bg { align-items: center; } .modal { border-radius: var(--radius); } }
+.modal h3 { margin: 0 0 18px; font-size: 20px; font-weight: 900; letter-spacing: -.5px; }
+.modal .field { margin-bottom: 16px; }
+.modal label { display: block; font-size: 14px; color: var(--sub); margin-bottom: 7px; font-weight: 600; }
+.modal input, .modal textarea, .modal select {
+  width: 100%; padding: 13px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font-family: inherit; font-size: 16px; background: #fff; color: var(--text);
+}
+.modal input:focus, .modal textarea:focus, .modal select:focus { outline: none; border-color: var(--accent); }
+.modal textarea { resize: vertical; min-height: 60px; }
+.modal .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.modal .row3 input { text-align: center; }
+.modal .preview { background: #FAFAFA; border-radius: var(--radius-sm); padding: 14px; font-size: 14px; color: var(--sub); margin-bottom: 14px; line-height: 1.7; }
+.modal .preview strong { color: var(--text); font-weight: 800; }
+.modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+.modal-actions .btn { flex: 1; }
+.modal-actions .btn-ghost { flex: 0 0 auto; }
+.person-toggle { display: flex; gap: 6px; }
+.person-toggle button { flex: 1; border: 1px solid var(--line-strong); background: #fff; border-radius: var(--radius-sm); padding: 14px; font-weight: 700; font-size: 16px; cursor: pointer; transition: all .15s; }
+.person-toggle button.active.mh { background: var(--mh-bg); color: var(--mh-text); border-color: var(--mh-strong); }
+.person-toggle button.active.hj { background: var(--hj-bg); color: var(--hj-text); border-color: var(--hj-strong); }
+
+/* ===== Hero total ===== */
+.hero-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+/* 라벨 길이가 바뀌어도 토글이 줄바꿈되지 않도록 nowrap + 라벨만 축소 */
+.hero-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; margin-bottom: 4px; }
+.hero-label { font-size: 14px; font-weight: 800; color: var(--sub); letter-spacing: .8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#heroPeriodToggle { flex-shrink: 0; }
+.hero-num-row { margin-top: 8px; }
+.hero-num { font-size: 68px; font-weight: 900; letter-spacing: -3.5px; line-height: 1; }
+.hero-num small { font-size: 18px; font-weight: 800; color: var(--sub); letter-spacing: 0; margin-left: 6px; }
+/* 개인 보기일 때만 — 큰 숫자 '아래' 한 줄 (옆에 붙이면 폭에 따라 줄이 바뀌어 들썩임) */
+.hero-meta { display: none; margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-meta.show { display: block; }
+.hero-meta b { color: var(--text); font-weight: 800; }
+/* 주/월/년/전체를 눌러도 카드 높이가 변하지 않도록 항상 한 줄 */
+.hero-msg { font-size: 15px; color: var(--sub); margin-top: 12px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-split { display: flex; gap: 0; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.hero-split .hs-item { flex: 1; }
+.hero-split .hs-item + .hs-item { border-left: 1px solid var(--line); padding-left: 20px; }
+.hero-split .hs-name { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; }
+.hero-split .hs-name .dot { width: 9px; height: 9px; border-radius: 50%; }
+.hero-split .hs-name .dot.mh { background: var(--mh-strong); }
+.hero-split .hs-name .dot.hj { background: var(--hj-strong); }
+/* km과 '○일 달림'을 한 줄로 — 카드 높이를 줄임 */
+.hero-split .hs-row { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; white-space: nowrap; }
+.hero-split .hs-km { font-size: 28px; font-weight: 900; letter-spacing: -1.2px; line-height: 1; }
+.hero-split .hs-km small { font-size: 13px; font-weight: 700; color: var(--sub); letter-spacing: 0; margin-left: 3px; }
+.hero-split .hs-sub { font-size: 14px; color: var(--sub); }
+@media (max-width: 600px) { .hero-num { font-size: 52px; letter-spacing: -2.5px; } .hero-card { padding: 20px 18px; } .hero-split .hs-item + .hs-item { padding-left: 16px; } .hero-split .hs-km { font-size: 24px; } }
+
+.empty-state { text-align: center; padding: 44px 20px; color: var(--sub); font-size: 15px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); }
+.toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.86); color: #fff; padding: 13px 20px; border-radius: 100px; font-size: 15px; z-index: 1000; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.toast.show { opacity: 1; }
+
+.help-banner { background: var(--gold-bg); border: 1px solid #FCE9A8; border-radius: var(--radius-sm); padding: 16px 18px; font-size: 14px; line-height: 1.7; color: var(--gold-text); margin-bottom: 18px; }
+.help-banner code { background: rgba(0,0,0,0.06); padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: 'SF Mono', Menlo, Consolas, monospace; }
+.help-banner b { color: #3d3000; }
+
+/* Lightbox */
+
+/* ===== Collapsible section ===== */
+.sec-head { display: flex; align-items: center; margin-bottom: 12px; gap: 10px; }
+.sec-head .section-title { margin-bottom: 0; flex: 1; }
+.collapse-btn { background: transparent; border: 1px solid var(--line-strong); border-radius: 100px; padding: 7px 14px; font-size: 13px; color: var(--sub); cursor: pointer; font-family: inherit; transition: all .15s; }
+.collapse-btn:hover { background: #F2F2F2; color: var(--text); }
+.collapsible.collapsed { display: none; }
+
+/* ===== Weather — 토글 아래 한 줄, 연하게 ===== */
+.header-col { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; }
+.weather-line { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-align: right; }
+.weather-line:empty { display: none; }
+.weather-line.hint { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.weather-line.hint:hover { color: var(--sub); }
+
+@media (max-width: 600px) {
+  .wrap { padding: 30px 14px 120px; }
+  .card { padding: 18px; }
+  /* 세로로 쌓이므로 D-day는 제목 줄 오른쪽 끝에 고정 */
+  header { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 18px; position: relative; }
+  header h1 { font-size: 24px; padding-right: 150px; }
+  .dday { position: absolute; top: 0; right: 0; }
+  .header-col { align-items: stretch; gap: 10px; }
+  .weather-line { text-align: left; }
+  .header-right { justify-content: space-between; }
+  .scope-inline { flex: 1; }
+  .scope-inline button { flex: 1; }
+  .users-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .user-card { padding: 16px; }
+  .user-card .name { font-size: 16px; }
+  .user-card .goal-label { font-size: 13px; }
+  .user-card .progress-num { font-size: 30px; }
+  /* 좁은 화면: 수정/삭제를 오른쪽 위로 띄워 본문이 가로폭을 다 쓰게 */
+  .feed-item { padding: 14px 12px; gap: 10px; align-items: flex-start; position: relative; }
+  .feed-item .actions { position: absolute; top: 12px; right: 12px; margin-left: 0; }
+  .feed-item .body { gap: 6px 10px; flex-wrap: wrap; overflow: visible; }
+  .feed-item .f-stats { flex-basis: 100%; gap: 12px; }
+  .feed-item .memo-text { flex-basis: 100%; }
+  .feed-item .stat { font-size: 13px; }
+  .feed-item .stat strong { font-size: 16px; }
+}
+
+/* 아주 좁은 화면(폴더블·구형 폰)에서 4개 지표가 한 줄에 들어가도록 */
+@media (max-width: 400px) {
+  /* 달력 헤더도 한 줄을 유지하도록 요소를 조금씩 줄임 */
+  .cal-card { padding: 14px; }
+  .cal-nav button { width: 26px; height: 26px; font-size: 14px; }
+  .cal-month { width: 74px; font-size: 14px; }
+  .user-toggle button { padding: 6px 8px; font-size: 13px; }
+  .feed-item .f-stats { gap: 8px; }
+  .feed-item .stat { font-size: 12px; }
+  .feed-item .stat strong { font-size: 15px; margin-right: 1px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>같이 뛰자 🏃‍♀️</h1>
+      <div class="sub">미현 · 현주의 러닝 일지</div>
+    </div>
+    <div class="header-col">
+      <div class="header-right">
+        <button class="dday" id="dday" onclick="openRace()" title="목표 대회 설정"></button>
+        <div class="scope-inline" id="scopeTabs">
+          <button class="active" data-scope="all" onclick="setScope('all')">함께</button>
+          <button data-scope="현주" onclick="setScope('현주')">현주</button>
+          <button data-scope="미현" onclick="setScope('미현')">미현</button>
+        </div>
+        <button class="header-add-btn" onclick="openAddModal()" title="기록 추가">＋</button>
+      </div>
+      <div class="weather-line" id="weatherLine"></div>
+    </div>
+  </header>
+
+  <div id="banner"></div>
+
+  <!-- 1. This month total -->
+  <section>
+    <div class="hero-card">
+      <div class="hero-head">
+        <div class="hero-label" id="heroLabel">이번 달 누적</div>
+        <div class="user-toggle" id="heroPeriodToggle"></div>
+      </div>
+      <div class="hero-num-row">
+        <div class="hero-num" id="cumulativeKm">0.0<small>KM</small></div>
+        <div class="hero-meta" id="heroMeta"></div>
+      </div>
+      <div class="hero-msg" id="cumulativeMsg">데이터 로딩중...</div>
+      <div class="hero-split" id="heroSplit"></div>
+    </div>
+  </section>
+
+  <!-- 2. Goals -->
+  <section>
+    <div class="section-title">이번 달 목표</div>
+    <div class="users-grid" id="userCards"></div>
+  </section>
+
+  <!-- 3. Activity: calendar + chart -->
+  <section>
+    <div class="sec-head">
+      <div class="section-title">활동 한눈에 보기</div>
+      <button class="collapse-btn" onclick="toggleCollapse('activityBody', this)">접기</button>
+    </div>
+    <div id="activityBody" class="collapsible">
+    <div class="activity-row">
+      <div class="card cal-card">
+        <div class="calendar-head">
+          <div class="cal-nav">
+            <button onclick="prevMonth()">‹</button>
+            <span class="cal-month" id="calMonth"></span>
+            <button onclick="nextMonth()">›</button>
+          </div>
+          <div class="user-toggle" id="userToggle"></div>
+        </div>
+        <div id="calendarBody"></div>
+        <div class="cal-summary" id="calSummary"></div>
+      </div>
+      <div class="card">
+        <div class="chart-head">
+          <div class="chart-title" id="actChartLabel"></div>
+          <div class="user-toggle">
+            <button id="actModeMonth" onclick="setActMode('month')">월별</button>
+            <button class="active" id="actModeDay" onclick="setActMode('day')">일별</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div class="act-chart" id="actChart"></div>
+          <div class="chart-tip" id="chartTip"></div>
+        </div>
+        <div class="chart-legend">
+          <div><span class="sw hj"></span>현주</div>
+          <div><span class="sw mh"></span>미현</div>
+        </div>
+        <div class="act-stats" id="actStats"></div>
+      </div>
+    </div>
+    </div><!-- /activityBody -->
+  </section>
+
+  <!-- 4. Feed -->
+  <section>
+    <div class="sec-head">
+      <div class="section-title" id="feedTitle">기록</div>
+      <button class="collapse-btn" onclick="toggleCollapse('feedBody', this)">접기</button>
+    </div>
+    <div id="feedBody" class="collapsible">
+      <div id="feed"></div>
+    </div>
+  </section>
+</div>
+
+<button class="fab" onclick="openAddModal()" title="기록 추가">＋</button>
+
+<!-- Add Record Modal -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h3>러닝 기록 추가</h3>
+    <div class="field">
+      <label>누구의 기록?</label>
+      <div class="person-toggle" id="addPerson"></div>
+    </div>
+    <div class="field">
+      <label>날짜</label>
+      <input type="date" id="addDate" />
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>거리 (km)</label>
+        <input type="number" id="addDistance" step="0.01" min="0" placeholder="5.20" />
+      </div>
+      <div class="field">
+        <label>시간 (시 / 분 / 초)</label>
+        <div class="row3">
+          <input type="number" id="addH" min="0" max="23" placeholder="0" />
+          <input type="number" id="addM" min="0" max="59" placeholder="30" />
+          <input type="number" id="addS" min="0" max="59" placeholder="0" />
+        </div>
+      </div>
+    </div>
+    <div class="preview" id="addPreview">거리·시간을 입력하면 페이스 · 칼로리가 자동 계산돼요</div>
+    <div class="field">
+      <label>메모 (선택)</label>
+      <textarea id="addMemo" placeholder="오늘의 러닝은 어땠나요?"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal('addModal')">취소</button>
+      <button class="btn" id="addSubmit" onclick="submitAdd()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Goal Modal -->
+<div class="modal-bg" id="goalModal">
+  <div class="modal">
+    <h3 id="goalModalTitle">목표 설정</h3>
+    <div class="field">
+      <label>목표 종류</label>
+      <select id="goalType">
+        <option value="MONTHLY_DISTANCE">이번 달 누적 거리 (km)</option>
+        <option value="WEEKLY_COUNT">주간 러닝 횟수 (회/주)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>목표값</label>
+      <input type="number" id="goalValue" step="1" min="1" placeholder="예: 50" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal('goalModal')">취소</button>
+      <button class="btn" onclick="submitGoal()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Race D-day Modal -->
+<div class="modal-bg" id="raceModal">
+  <div class="modal">
+    <h3>목표 대회 D-day</h3>
+    <div class="field">
+      <label>대회 이름</label>
+      <input type="text" id="raceName" placeholder="예: 춘천마라톤" maxlength="20" />
+    </div>
+    <div class="field">
+      <label>대회 날짜</label>
+      <input type="date" id="raceDate" />
+    </div>
+    <div class="preview">제목 옆에 남은 날짜가 표시돼요. 이 브라우저에만 저장됩니다.</div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="clearRace()">지우기</button>
+      <button class="btn" onclick="submitRace()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Setup Modal -->
+<div class="modal-bg" id="setupModal">
+  <div class="modal">
+    <h3>설정</h3>
+    <div class="field">
+      <label>몸무게 (kg) — 칼로리 계산에만 사용. 이 브라우저에만 저장돼요</label>
+      <div class="row">
+        <input type="number" id="weightMh" placeholder="미현" />
+        <input type="number" id="weightHj" placeholder="현주" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal('setupModal')">닫기</button>
+      <button class="btn" onclick="submitWeights()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============== Supabase ==============
+const SUPABASE_URL = 'https://toelsfsukrjhndypyvgv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_U6KBnGyta7UEvCAOqNZqQg_Yqypr5Ds';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const STORAGE_BUCKET = 'run-photos';
+const NAMES = ['현주', '미현'];
+
+// ===== 목표 대회 D-day (제목 옆 칩을 눌러 설정) =====
+const RACE_NAME_KEY = 'race_name', RACE_DATE_KEY = 'race_date';
+function getRace() {
+  return { name: localStorage.getItem(RACE_NAME_KEY) || '마라톤', date: localStorage.getItem(RACE_DATE_KEY) || '' };
+}
+
+// ============== State ==============
+let users = [], goals = [], logs = [];
+const today = new Date();
+let calYear = today.getFullYear();
+let calMonth = today.getMonth() + 1;
+let calFilter = 'all';
+let goalEditingUserId = null;
+let addPersonName = '현주';
+const SCOPE_KEY = 'view_scope';
+// 이 브라우저에서 마지막으로 보던 사람으로 시작 (없으면 '함께')
+let viewScope = 'all'; // 'all' | '미현' | '현주'
+let heroPeriod = 'month'; // 'week' | 'month' | 'year' | 'all'
+let scopeRestored = false;
+
+function savedScope() {
+  const s = localStorage.getItem(SCOPE_KEY);
+  return (s === 'all' || NAMES.includes(s)) ? s : null;
+}
+
+function setScope(scope) {
+  viewScope = scope;
+  localStorage.setItem(SCOPE_KEY, scope); // 이 브라우저에서 마지막으로 본 사람을 기억
+  document.querySelectorAll('#scopeTabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.scope === scope);
+  });
+  // Sync calendar filter to scope
+  if (scope === 'all') calFilter = 'all';
+  else { const u = getUserByName(scope); if (u) calFilter = String(u.user_id); }
+  renderAll();
+}
+
+function scopedLogs() {
+  if (viewScope === 'all') return logs;
+  return logs.filter(l => {
+    const u = getUserById(l.user_id);
+    return u && u.user_name === viewScope;
+  });
+}
+function scopedNames() {
+  return viewScope === 'all' ? NAMES : [viewScope];
+}
+
+// ============== Helpers ==============
+const $ = (id) => document.getElementById(id);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400); }
+function fmtDate(d) { if (typeof d === 'string') d = new Date(d + 'T00:00'); return `${d.getFullYear()}. ${String(d.getMonth()+1).padStart(2,'0')}. ${String(d.getDate()).padStart(2,'0')}.`; }
+function userClass(name) { return name === '현주' ? 'hj' : 'mh'; }
+function paceFromSec(sec, km) { if (!km || !sec) return '-'; const sp = sec / km; const m = Math.floor(sp/60); const s = Math.round(sp%60); return `${m}'${String(s).padStart(2,'0')}"`; }
+function fmtDuration(sec) { sec = Math.round(sec); const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60; if(h>0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; return `${m}:${String(s).padStart(2,'0')}`; }
+function getWeight(name) { const w = localStorage.getItem('weight_' + name); return w ? parseFloat(w) : 60; }
+function setWeight(name, v) { localStorage.setItem('weight_' + name, v); }
+function calcKcal(km, name) { return Math.round(km * getWeight(name) * 1.036); }
+function escapeHtml(s) { return (s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function dateKey(d) { const dt = (typeof d==='string') ? new Date(d+'T00:00') : d; return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; }
+function daysBetween(a, b) { return Math.round((new Date(dateKey(b)) - new Date(dateKey(a))) / 86400000); }
+
+function getFood(kcal) {
+  if (kcal < 50)   return '🍵 따뜻한 차 한 잔';
+  if (kcal < 100)  return '🍌 바나나 1개';
+  if (kcal < 150)  return '🥖 붕어빵 1개';
+  if (kcal < 220)  return '🍙 삼각김밥 1개';
+  if (kcal < 300)  return '🍦 아이스크림 한 컵';
+  if (kcal < 400)  return '🍗 치킨 1조각';
+  if (kcal < 500)  return '🍔 미니 햄버거';
+  if (kcal < 700)  return '🍕 피자 1조각';
+  if (kcal < 900)  return '🍜 라면 1봉지';
+  if (kcal < 1200) return '🥡 짜장면 1그릇';
+  if (kcal < 1500) return '🍱 도시락 1개';
+  return '🍔 햄버거 세트 + 콜라까지';
+}
+
+// 한 줄에 다 보이도록 짧게 (모바일에서도 안 접히게)
+const milestones = [
+  { km:0,       msg:'오늘 첫 발을 떼볼까요? 💪' },
+  { km:1,       msg:'🏢 63빌딩 한 번 오른 거리!' },
+  { km:3,       msg:'🐟 붕어빵 3만 개 늘어놓은 길이' },
+  { km:5,       msg:'🗼 남산타워까지 직선거리 도착' },
+  { km:10,      msg:'🦵 계단 1만 5천 개 오른 셈!' },
+  { km:15,      msg:'🏟️ 운동장 트랙 37바퀴 돌파!' },
+  { km:20,      msg:'👟 발걸음 3만 보를 넘었어요' },
+  { km:25,      msg:'🚌 버스 2,100대 늘어선 길이!' },
+  { km:30,      msg:'🏙️ 롯데타워 54번 쌓은 높이' },
+  { km:35,      msg:'⚽ 축구 3경기를 뛴 거리예요' },
+  { km:42,      msg:'🏁 풀 마라톤 거리 정복!' },
+  { km:45,      msg:'💧 흘린 땀이 생수 100병 만큼' },
+  { km:50,      msg:'🎖️ 서울에서 평택까지 걸어온 길' },
+  { km:55,      msg:'🌟 마라톤 완주자의 영역 돌파' },
+  { km:60,      msg:'🎯 60km 달성! 열정이 대단해요' },
+  { km:65,      msg:'🔥 65km 돌파! 이대로면 세계일주' },
+  { km:70,      msg:'🚀 70km! 이제 러닝이 일상이네요' },
+  { km:75,      msg:'⭐ 75km 완주! 별처럼 빛나요' },
+  { km:80,      msg:'🏆 80km 달성! 정말 대단해요' },
+  { km:85,      msg:'🎊 85km 도달! 축하드려요' },
+  { km:90,      msg:'💪 90km! 100km가 코앞이에요' },
+  { km:95,      msg:'✨ 95km! 5km만 더 가면 돼요' },
+  { km:100,     msg:'👑 100km 정복! 진짜 러너예요' }
+];
+
+// ============== Data load ==============
+async function loadAll() {
+  try {
+    const { data: u, error: ue } = await sb.from('run_user').select('*');
+    if (ue) throw new Error('run_user 읽기 실패: ' + ue.message);
+    users = u || [];
+    if (users.length < 2) {
+      showHelp(`두 명의 러너가 필요해요 (현재 ${users.length}명). Supabase SQL Editor에서:<br><br><code>INSERT INTO run_user (user_name) VALUES ('미현'), ('현주');</code>`);
+    }
+    const y = today.getFullYear(), m = today.getMonth() + 1;
+    const { data: g } = await sb.from('run_goal').select('*').eq('goal_year', y).eq('goal_month', m);
+    goals = g || [];
+    const { data: l } = await sb.from('run_log').select('*').order('run_date', { ascending: false }).limit(500);
+    logs = l || [];
+  } catch (e) {
+    showHelp('데이터를 불러오지 못했어요: ' + e.message + '<br>Supabase RLS 정책에서 anon에게 SELECT 권한이 있는지 확인해 주세요.');
+    return;
+  }
+  // 첫 로드에서만 저장된 범위를 복원 (setScope가 렌더까지 담당)
+  const saved = !scopeRestored && savedScope();
+  scopeRestored = true;
+  if (saved && saved !== viewScope) { setScope(saved); return; }
+  renderAll();
+}
+function showHelp(html) { $('banner').innerHTML = `<div class="help-banner">${html}</div>`; }
+
+// 제목 옆 대회 D-day
+function renderDday() {
+  const el = $('dday');
+  if (!el) return;
+  const race = getRace();
+  el.classList.remove('today', 'unset');
+  if (!race.date) {
+    el.textContent = '🏁 D-day 설정';
+    el.classList.add('unset');
+    el.title = '목표 대회 날짜를 등록해요';
+    return;
+  }
+  const left = daysBetween(dateKey(new Date()), race.date);
+  if (left === 0) { el.textContent = `🏁 ${race.name} D-DAY`; el.classList.add('today'); }
+  else if (left > 0) el.textContent = `🏁 ${race.name} D-${left}`;
+  else el.textContent = `🏁 ${race.name} 완주 +${-left}일`;
+  el.title = `${race.name} · ${race.date} (눌러서 변경)`;
+}
+
+function openRace() {
+  const race = getRace();
+  $('raceName').value = race.name;
+  $('raceDate').value = race.date;
+  openModal('raceModal');
+}
+function submitRace() {
+  const name = ($('raceName').value || '').trim() || '마라톤';
+  const date = $('raceDate').value;
+  if (!date) { toast('날짜를 선택해 주세요'); return; }
+  localStorage.setItem(RACE_NAME_KEY, name);
+  localStorage.setItem(RACE_DATE_KEY, date);
+  renderDday(); closeModal('raceModal'); toast('D-day가 설정됐어요 🏁');
+}
+function clearRace() {
+  localStorage.removeItem(RACE_NAME_KEY);
+  localStorage.removeItem(RACE_DATE_KEY);
+  renderDday(); closeModal('raceModal'); toast('D-day를 지웠어요');
+}
+renderDday();
+
+// ============== Compute helpers ==============
+function getUserByName(n) { return users.find(u => u.user_name === n); }
+function getUserById(id) { return users.find(u => String(u.user_id) === String(id)); }
+function userLogs(name) { const u = getUserByName(name); if (!u) return []; return logs.filter(l => String(l.user_id) === String(u.user_id)); }
+
+function userCurrentStreak(name) {
+  const dates = [...new Set(userLogs(name).map(l => l.run_date))].sort().reverse();
+  if (!dates.length) return 0;
+  const todayKey = dateKey(new Date()); const yKey = dateKey(new Date(Date.now() - 86400000));
+  if (dates[0] !== todayKey && dates[0] !== yKey) return 0;
+  let cur = 1, prev = dates[0];
+  for (let i = 1; i < dates.length; i++) { if (daysBetween(dates[i], prev) === 1) { cur++; prev = dates[i]; } else break; }
+  return cur;
+}
+function userLastRunDate(name) {
+  const ds = userLogs(name).map(l => l.run_date).sort();
+  return ds.length ? ds[ds.length - 1] : null;
+}
+
+// ============== Render ==============
+function renderAll() {
+  renderHero();
+  renderUserCards();
+  renderActivityChart();
+  renderUserToggle();
+  renderCalendar();
+  renderFeed();
+  renderAddPersonOptions();
+}
+
+function renderUserCards() {
+  const namesToShow = scopedNames();
+  const el = $('userCards');
+  if (el) el.style.gridTemplateColumns = namesToShow.length === 1 ? '1fr' : '1fr 1fr';
+  const html = namesToShow.map(name => {
+    const u = getUserByName(name);
+    if (!u) return `<div class="user-card"><div class="name"><span class="dot ${userClass(name)}"></span>${name}</div><div class="goal-label">아직 등록되지 않았어요</div></div>`;
+    const goal = goals.find(g => String(g.user_id) === String(u.user_id));
+    let progress = 0, target = 0, label = '목표 미설정';
+    if (goal) {
+      target = parseFloat(goal.target_value);
+      if (goal.goal_type === 'MONTHLY_DISTANCE') {
+        const km = userLogs(name).filter(x => { const d = new Date(x.run_date+'T00:00'); return d.getFullYear()===today.getFullYear() && d.getMonth()+1===today.getMonth()+1; }).reduce((s,x) => s+parseFloat(x.distance||0), 0);
+        progress = km;
+        label = `이번 달 <strong>${km.toFixed(1)} / ${target}</strong> km`;
+      } else if (goal.goal_type === 'WEEKLY_COUNT') {
+        // 이번 달 전체 진행도 (주*4)
+        const monthlyTarget = target * 4;
+        const monthlyCnt = new Set(userLogs(name).filter(x => { const d = new Date(x.run_date+'T00:00'); return d.getFullYear()===today.getFullYear() && d.getMonth()+1===today.getMonth()+1; }).map(x => x.run_date)).size;
+
+        progress = monthlyCnt;
+        target = monthlyTarget;
+        label = `이번 달 <strong>${monthlyCnt} / ${monthlyTarget}</strong> 회`;
+      }
+    }
+    const pct = target ? Math.min(100, (progress / target) * 100) : 0;
+    const streak = userCurrentStreak(name);
+    const lastDate = userLastRunDate(name);
+    const lastDays = lastDate ? daysBetween(lastDate, dateKey(new Date())) : null;
+    // 카드가 좁아 한 줄에 들어가도록 짧게 (배지는 최대 2개)
+    let lastTxt = '기록 없음';
+    if (lastDays === 0) lastTxt = '오늘';
+    else if (lastDays === 1) lastTxt = '어제';
+    else if (lastDays !== null) lastTxt = `${lastDays}일 전`;
+
+    const streakChip = streak > 0 ? `<span class="chip">🔥 ${streak}일</span>` : '';
+    const lastChip = `<span class="chip">📅 ${lastTxt}</span>`;
+    return `
+      <div class="user-card ${userClass(name)}">
+        <button class="edit" onclick="openGoal('${u.user_id}','${name}')">목표 ${goal ? '수정' : '설정'}</button>
+        <div class="name"><span class="dot ${userClass(name)}"></span>${name}</div>
+        <div class="goal-label">${label}</div>
+        <div class="progress-num">${pct.toFixed(0)}<small>% 달성</small></div>
+        <div class="progress-bar"><div class="fill ${userClass(name)}" style="width:${pct}%"></div></div>
+        <div class="streak">${streakChip}${lastChip}</div>
+      </div>`;
+  }).join('');
+  if (el) el.innerHTML = html;
+}
+
+// ===== Hero: 누적 거리 (주 / 월 / 년 / 전체) =====
+const HERO_PERIODS = [
+  { key: 'week',  btn: '주',   label: '이번 주 누적' },
+  { key: 'month', btn: '월',   label: '이번 달 누적' },
+  { key: 'year',  btn: '년',   label: '올해 누적' },
+  { key: 'all',   btn: '전체', label: '전체 누적' },
+];
+
+function heroRangeStart() {
+  const d = new Date();
+  if (heroPeriod === 'week') {
+    const day = d.getDay() === 0 ? 7 : d.getDay();
+    const mon = new Date(d); mon.setDate(d.getDate() - day + 1);
+    return dateKey(mon);
+  }
+  if (heroPeriod === 'month') return dateKey(new Date(d.getFullYear(), d.getMonth(), 1));
+  if (heroPeriod === 'year')  return dateKey(new Date(d.getFullYear(), 0, 1));
+  return null; // all
+}
+
+function setHeroPeriod(p) { heroPeriod = p; renderHero(); }
+
+function renderHero() {
+  try {
+    const start = heroRangeStart();
+    const inRange = logs.filter(l => !start || l.run_date >= start);
+
+    const kmByUser = {}, daysByUser = {};
+    scopedNames().forEach(name => {
+      const mine = inRange.filter(l => {
+        const u = getUserById(l.user_id);
+        return u && u.user_name === name;
+      });
+      kmByUser[name] = mine.reduce((s, l) => s + parseFloat(l.distance || 0), 0);
+      daysByUser[name] = new Set(mine.map(l => l.run_date)).size;
+    });
+    const total = Object.values(kmByUser).reduce((s, k) => s + k, 0);
+
+    const period = HERO_PERIODS.find(p => p.key === heroPeriod) || HERO_PERIODS[1];
+    const labelEl = $('heroLabel');
+    if (labelEl) labelEl.textContent = viewScope === 'all' ? period.label : `${viewScope} · ${period.label}`;
+
+    const toggleEl = $('heroPeriodToggle');
+    if (toggleEl) {
+      toggleEl.innerHTML = HERO_PERIODS.map(p =>
+        `<button class="${heroPeriod === p.key ? 'active' : ''}" onclick="setHeroPeriod('${p.key}')">${p.btn}</button>`
+      ).join('');
+    }
+
+    const kmEl = $('cumulativeKm');
+    if (kmEl) kmEl.innerHTML = `${total.toFixed(1)}<small>KM</small>`;
+
+    let milestone = milestones[0];
+    for (let i = milestones.length - 1; i >= 0; i--) {
+      if (total >= milestones[i].km) { milestone = milestones[i]; break; }
+    }
+    const msgEl = $('cumulativeMsg');
+    if (msgEl) msgEl.innerHTML = milestone.msg;
+
+    // 개인 보기에서는 아래 칸이 큰 숫자와 같은 값이라 중복 — 숫자 옆으로 합침
+    const names = scopedNames();
+    const splitEl = $('heroSplit');
+    const metaEl = $('heroMeta');
+    if (names.length === 1) {
+      const name = names[0];
+      const days = daysByUser[name];
+      const avg = days > 0 ? (kmByUser[name] / days) : 0;
+      if (splitEl) { splitEl.innerHTML = ''; splitEl.style.display = 'none'; }
+      if (metaEl) {
+        metaEl.innerHTML = days > 0
+          ? `<b>${days}일</b> 달림 · 하루 평균 <b>${avg.toFixed(1)}km</b>`
+          : '아직 기록이 없어요';
+        metaEl.classList.add('show');
+      }
+    } else {
+      if (metaEl) { metaEl.innerHTML = ''; metaEl.classList.remove('show'); }
+      if (splitEl) {
+        splitEl.style.display = '';
+        splitEl.innerHTML = names.map(name => `
+          <div class="hs-item">
+            <div class="hs-name"><span class="dot ${userClass(name)}"></span>${name}</div>
+            <div class="hs-row">
+              <span class="hs-km">${kmByUser[name].toFixed(1)}<small>KM</small></span>
+              <span class="hs-sub">${daysByUser[name]}일 달림</span>
+            </div>
+          </div>`).join('');
+      }
+    }
+  } catch (e) {
+    console.error('renderHero error:', e);
+  }
+}
+
+let actMode = 'day';
+function setActMode(mode) {
+  actMode = mode;
+  $('actModeMonth').classList.toggle('active', mode === 'month');
+  $('actModeDay').classList.toggle('active', mode === 'day');
+  renderActivityChart();
+}
+
+function renderActivityChart() {
+  if (actMode === 'month') renderMonthChart();
+  else renderDayChart();
+}
+
+// ===== 차트 hover 툴팁 =====
+function showChartTip(bar) {
+  const tip = $('chartTip');
+  const wrap = bar.closest('.chart-wrap');
+  if (!tip || !wrap) return;
+  const mh = parseFloat(bar.dataset.mh || 0);
+  const hj = parseFloat(bar.dataset.hj || 0);
+  const total = mh + hj;
+  if (total === 0) { hideChartTip(); return; } // 기록 없는 날은 툴팁 없음
+  let parts = '';
+  if (hj > 0) parts += `<span class="ct-val"><span class="sw hj"></span>${hj.toFixed(1)}</span>`;
+  if (mh > 0) parts += `<span class="ct-val"><span class="sw mh"></span>${mh.toFixed(1)}</span>`;
+  parts += `<span class="ct-val">${mh > 0 && hj > 0 ? '= ' : ''}${total.toFixed(1)}km</span>`;
+  tip.innerHTML = `<span class="ct-date">${bar.dataset.title || ''}</span><span class="ct-sep"></span>${parts}`;
+  tip.classList.add('show');
+
+  // 막대 위 중앙에 띄우되 카드 밖으로 새지 않게 보정
+  const wr = wrap.getBoundingClientRect();
+  const br = bar.getBoundingClientRect();
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = br.left - wr.left + br.width / 2;
+  left = Math.max(tw / 2 + 2, Math.min(left, wr.width - tw / 2 - 2));
+  tip.style.left = left + 'px';
+
+  // 위로 넘치면(막대가 높을 때) 막대 아래쪽으로 뒤집어 제목을 가리지 않게
+  let top = br.top - wr.top - 8;
+  if (top - th < 0) {
+    tip.style.transform = 'translate(-50%, 0)';
+    top = br.top - wr.top + 8;
+  } else {
+    tip.style.transform = 'translate(-50%, -100%)';
+  }
+  tip.style.top = top + 'px';
+}
+
+function hideChartTip() {
+  const tip = $('chartTip');
+  if (tip) tip.classList.remove('show');
+}
+
+document.addEventListener('mouseover', e => {
+  const bar = e.target.closest && e.target.closest('.act-bar');
+  if (bar) showChartTip(bar);
+});
+document.addEventListener('mouseout', e => {
+  const bar = e.target.closest && e.target.closest('.act-bar');
+  if (bar && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.act-bar') === bar)) hideChartTip();
+});
+
+function renderMonthChart() {
+  const year = calYear; // 달력에서 보고 있는 연도를 따라감
+  $('actChartLabel').textContent = `${year}년 월별 활동`;
+  const months = [];
+  for (let m = 1; m <= 12; m++) months.push({ label: m, mh: 0, hj: 0 });
+  for (const l of scopedLogs()) {
+    const d = new Date(l.run_date + 'T00:00');
+    if (d.getFullYear() === year) {
+      const u = getUserById(l.user_id);
+      const km = parseFloat(l.distance||0);
+      if (u && u.user_name === '미현') months[d.getMonth()].mh += km;
+      if (u && u.user_name === '현주') months[d.getMonth()].hj += km;
+    }
+  }
+  const max = Math.max(0.1, ...months.map(m => m.mh + m.hj));
+  $('actChart').innerHTML = months.map(m => {
+    const total = m.mh + m.hj;
+    const totalH = total === 0 ? 0 : (total / max) * 100;
+    const mhH = total === 0 ? 0 : (m.mh / total) * totalH;
+    const hjH = total === 0 ? 0 : (m.hj / total) * totalH;
+    const data = `data-title="${m.label}월" data-mh="${m.mh.toFixed(1)}" data-hj="${m.hj.toFixed(1)}"`;
+    if (total === 0) {
+      return `<div class="act-bar" ${data}><div class="act-bar-stack"><div class="act-bar-fill zero"></div></div><div class="act-bar-total" style="color:var(--muted)">-</div><div class="act-bar-label">${m.label}월</div></div>`;
+    }
+    return `
+      <div class="act-bar" ${data}>
+        <div class="act-bar-stack">
+          ${m.mh > 0 ? `<div class="act-bar-fill mh" style="height:${mhH}%"></div>` : ''}
+          ${m.hj > 0 ? `<div class="act-bar-fill hj" style="height:${hjH}%"></div>` : ''}
+        </div>
+        <div class="act-bar-total">${total.toFixed(0)}</div>
+        <div class="act-bar-label">${m.label}월</div>
+      </div>`;
+  }).join('');
+
+  // Stats
+  const totalKm = months.reduce((s, m) => s + m.mh + m.hj, 0);
+  const bestMonth = months.reduce((b, m) => (m.mh + m.hj) > (b.mh + b.hj) ? m : b, months[0]);
+  const activeMonths = months.filter(m => (m.mh + m.hj) > 0).length;
+  $('actStats').innerHTML = `
+    <div class="stat"><strong>${totalKm.toFixed(0)}km</strong>${year}년 누적</div>
+    <div class="stat"><strong>${(bestMonth.mh + bestMonth.hj).toFixed(0)}km</strong>최다 ${bestMonth.label}월</div>
+    <div class="stat"><strong>${activeMonths}달</strong>달린 달</div>
+  `;
+}
+
+function renderDayChart() {
+  const year = calYear;   // 달력에서 보고 있는 연·월을 따라감
+  const month = calMonth;
+  $('actChartLabel').textContent = `${year}년 ${month}월 일별 활동`;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const days = [];
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(year, month - 1, i);
+    days.push({ date: dateKey(d), label: `${i}`, mh: 0, hj: 0 });
+  }
+  for (const l of scopedLogs()) {
+    const day = days.find(x => x.date === l.run_date);
+    if (day) {
+      const u = getUserById(l.user_id);
+      const km = parseFloat(l.distance||0);
+      if (u && u.user_name === '미현') day.mh += km;
+      if (u && u.user_name === '현주') day.hj += km;
+    }
+  }
+  const max = Math.max(0.1, ...days.map(d => d.mh + d.hj));
+  $('actChart').innerHTML = days.map((d, i) => {
+    const total = d.mh + d.hj;
+    const totalH = total === 0 ? 0 : (total / max) * 100;
+    const mhH = total === 0 ? 0 : (d.mh / total) * totalH;
+    const hjH = total === 0 ? 0 : (d.hj / total) * totalH;
+    const isLast = i === daysInMonth - 1;
+    // 마지막 날은 직전 눈금(5일 간격)과 3일 이상 떨어졌을 때만 표시 — 30/31 겹침 방지
+    const showLabel = (i === 0 || (i + 1) % 5 === 0 || (isLast && daysInMonth % 5 > 2)) ? d.label : '';
+    const wd = ['일','월','화','수','목','금','토'][new Date(year, month - 1, i + 1).getDay()];
+    const data = `data-title="${month}/${d.label} ${wd}" data-mh="${d.mh.toFixed(1)}" data-hj="${d.hj.toFixed(1)}"`;
+    if (total === 0) {
+      return `<div class="act-bar narrow" ${data}><div class="act-bar-stack"><div class="act-bar-fill zero"></div></div><div class="act-bar-label">${showLabel}</div></div>`;
+    }
+    return `
+      <div class="act-bar narrow" ${data}>
+        <div class="act-bar-stack">
+          ${d.mh > 0 ? `<div class="act-bar-fill mh" style="height:${mhH}%"></div>` : ''}
+          ${d.hj > 0 ? `<div class="act-bar-fill hj" style="height:${hjH}%"></div>` : ''}
+        </div>
+        <div class="act-bar-label">${showLabel}</div>
+      </div>`;
+  }).join('');
+
+  // Stats
+  const totalKm = days.reduce((s, d) => s + d.mh + d.hj, 0);
+  const ranDays = days.filter(d => (d.mh + d.hj) > 0).length;
+  const bestDay = days.reduce((b, d) => (d.mh + d.hj) > (b.mh + b.hj) ? d : b, days[0]);
+  $('actStats').innerHTML = `
+    <div class="stat"><strong>${totalKm.toFixed(0)}km</strong>${month}월 누적</div>
+    <div class="stat"><strong>${ranDays}일</strong>${daysInMonth}일 중 뛴 날</div>
+    <div class="stat"><strong>${(bestDay.mh + bestDay.hj).toFixed(1)}km</strong>최장 (${month}/${bestDay.label})</div>
+  `;
+}
+
+function toggleCollapse(bodyId, btn) {
+  const el = $(bodyId);
+  if (!el) return;
+  const collapsed = el.classList.toggle('collapsed');
+  btn.textContent = collapsed ? '펼치기' : '접기';
+}
+
+function renderUserToggle() {
+  const opts = [{ key: 'all', label: '전체' }];
+  for (const n of NAMES) { const u = getUserByName(n); if (u) opts.push({ key: String(u.user_id), label: n }); }
+  $('userToggle').innerHTML = opts.map(o => `<button class="${calFilter===o.key?'active':''}" onclick="setFilter('${o.key}')">${o.label}</button>`).join('');
+}
+function setFilter(k) { calFilter = k; renderUserToggle(); renderCalendar(); }
+
+function renderCalendar() {
+  $('calMonth').textContent = `${calYear}년 ${calMonth}월`;
+  const first = new Date(calYear, calMonth - 1, 1);
+  const startDay = first.getDay();
+  const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+  const dateMap = {};
+  for (const l of logs) {
+    const d = new Date(l.run_date + 'T00:00');
+    if (d.getFullYear() === calYear && (d.getMonth() + 1) === calMonth) {
+      const k = d.getDate();
+      if (!dateMap[k]) dateMap[k] = new Set();
+      dateMap[k].add(String(l.user_id));
+    }
+  }
+  const todayD = new Date();
+  const isThisMonth = todayD.getFullYear() === calYear && (todayD.getMonth()+1) === calMonth;
+  const wkdays = ['일','월','화','수','목','금','토'];
+  let html = '<div class="calendar-grid">' + wkdays.map((w, i) =>
+    `<div class="cal-weekday" style="color:${i===0?'#9ab8d8':i===6?'#e89aa5':'var(--muted)'}">${w}</div>`).join('');
+  for (let i = 0; i < startDay; i++) html += '<div class="cal-day empty"></div>';
+  const mhU = getUserByName('미현'), hjU = getUserByName('현주');
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ids = dateMap[d] ? [...dateMap[d]] : [];
+    const filteredIds = calFilter === 'all' ? ids : (ids.includes(calFilter) ? [calFilter] : []);
+    const dots = filteredIds.map(id => { const u = getUserById(id); return u ? `<span class="${userClass(u.user_name)}"></span>` : ''; }).join('');
+    let bgCls = '';
+    if (calFilter === 'all') {
+      const hasMh = mhU && ids.includes(String(mhU.user_id));
+      const hasHj = hjU && ids.includes(String(hjU.user_id));
+      if (hasMh && hasHj) bgCls = ' both';
+      else if (hasMh) bgCls = ' mh-only';
+      else if (hasHj) bgCls = ' hj-only';
+    } else if (filteredIds.length) {
+      // 개인 필터일 때도 그 사람 색으로 칠하기
+      const u = getUserById(calFilter);
+      if (u) bgCls = userClass(u.user_name) === 'mh' ? ' mh-only' : ' hj-only';
+    }
+    const todayCls = (isThisMonth && d === todayD.getDate()) ? ' today' : '';
+    html += `<div class="cal-day${todayCls}${bgCls}"><span class="num">${d}</span><div class="dots">${dots}</div></div>`;
+  }
+  // 달마다 주 수(5~6)가 달라 카드 높이가 들썩이지 않도록 항상 6줄을 채움
+  const CELLS = 42;
+  for (let i = startDay + daysInMonth; i < CELLS; i++) html += '<div class="cal-day empty"></div>';
+  html += '</div>';
+  $('calendarBody').innerHTML = html;
+
+  const mhDates = new Set(), hjDates = new Set();
+  for (const l of logs) {
+    const d = new Date(l.run_date + 'T00:00');
+    if (d.getFullYear() === calYear && (d.getMonth() + 1) === calMonth) {
+      const u = getUserById(l.user_id);
+      if (u && u.user_name === '미현') mhDates.add(l.run_date);
+      if (u && u.user_name === '현주') hjDates.add(l.run_date);
+    }
+  }
+  let common = 0; for (const d of mhDates) if (hjDates.has(d)) common++;
+  const mhKm = userLogs('미현').filter(x => { const d = new Date(x.run_date+'T00:00'); return d.getFullYear()===calYear && (d.getMonth()+1)===calMonth; }).reduce((s,x)=>s+parseFloat(x.distance||0),0);
+  const hjKm = userLogs('현주').filter(x => { const d = new Date(x.run_date+'T00:00'); return d.getFullYear()===calYear && (d.getMonth()+1)===calMonth; }).reduce((s,x)=>s+parseFloat(x.distance||0),0);
+  $('calSummary').innerHTML = `
+    <div class="cal-sum-grid">
+      <div class="cal-sum-item">
+        <div class="cs-name"><span class="dot hj"></span>현주</div>
+        <div class="cs-stat"><b>${hjDates.size}<small>일</small></b><b>${hjKm.toFixed(1)}<small>km</small></b></div>
+      </div>
+      <div class="cal-sum-item">
+        <div class="cs-name"><span class="dot mh"></span>미현</div>
+        <div class="cs-stat"><b>${mhDates.size}<small>일</small></b><b>${mhKm.toFixed(1)}<small>km</small></b></div>
+      </div>
+      <div class="cal-sum-item together">
+        <div class="cs-name">같이</div>
+        <div class="cs-stat"><b>${common}<small>일</small></b></div>
+      </div>
+    </div>
+  `;
+}
+
+// 달을 넘기면 캘린더·차트·기록이 함께 그 달로 이동
+function goMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 1) { calMonth = 12; calYear--; }
+  if (calMonth > 12) { calMonth = 1; calYear++; }
+  feedExpanded = false;
+  renderCalendar();
+  renderActivityChart();
+  renderFeed();
+}
+function prevMonth() { goMonth(-1); }
+function nextMonth() { goMonth(1); }
+
+let feedExpanded = false;
+
+function renderFeed() {
+  // 달력에서 보고 있는 달의 기록만
+  const prefix = `${calYear}-${String(calMonth).padStart(2, '0')}`;
+  const title = $('feedTitle');
+  if (title) title.textContent = `${calYear}년 ${calMonth}월 기록`;
+
+  const sourceLogs = scopedLogs().filter(l => l.run_date.startsWith(prefix));
+  if (!sourceLogs.length) {
+    $('feed').innerHTML = logs.length
+      ? '<div class="empty-state">이 달에는 기록이 없어요</div>'
+      : '<div class="empty-state">아직 기록이 없어요. 오른쪽 위 ＋ 기록 추가 버튼으로 첫 러닝을 남겨보세요 🏃‍♀️</div>';
+    return;
+  }
+  const displayCount = feedExpanded ? 30 : 3;
+  const logsToShow = sourceLogs.slice(0, displayCount);
+  let html = logsToShow.map(l => {
+    const u = getUserById(l.user_id);
+    const name = u ? u.user_name : '?';
+    const cls = userClass(name);
+    const km = parseFloat(l.distance || 0);
+    const sec = parseInt(l.duration_seconds || 0);
+    const kcal = calcKcal(km, name);
+    const memo = l.memo ? escapeHtml(l.memo) : '';
+    const truncatedMemo = memo.length > 40 ? memo.substring(0, 40) + '...' : memo;
+    const memoHtml = memo ? `<span class="memo-text">${truncatedMemo}</span>` : '';
+    return `
+      <div class="feed-item">
+        <div class="avatar ${cls}">${name[0]}</div>
+        <div class="body">
+          <span class="name">${name}</span>
+          <span class="date">${fmtDate(l.run_date)}</span>
+          <span class="f-stats">
+            <span class="stat"><strong>${km.toFixed(2)}</strong>km</span>
+            <span class="stat"><strong>${fmtDuration(sec)}</strong></span>
+            <span class="stat"><strong>${paceFromSec(sec, km)}</strong>/km</span>
+            <span class="stat"><strong>${kcal}</strong>kcal</span>
+          </span>
+          ${memoHtml}
+        </div>
+        <div class="actions">
+          <button class="edit" onclick="editLog('${l.id}')">수정</button>
+          <button class="delete" onclick="deleteLog('${l.id}')">삭제</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  if (sourceLogs.length > 3) {
+    const toggleText = feedExpanded ? '위로 접기' : `아래로 펼치기 (${sourceLogs.length - 3}개 더)`;
+    html += `<button class="feed-toggle-btn" onclick="toggleFeedExpand()">${toggleText}</button>`;
+  }
+
+  $('feed').innerHTML = html;
+}
+
+function toggleFeedExpand() {
+  feedExpanded = !feedExpanded;
+  renderFeed();
+}
+
+// ============== Modal handlers (same as before) ==============
+function openModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+
+function renderAddPersonOptions() {
+  $('addPerson').innerHTML = NAMES.map(n => {
+    const cls = userClass(n) + (n === addPersonName ? ' active' : '');
+    return `<button type="button" class="${cls}" onclick="setAddPerson('${n}')">${n}</button>`;
+  }).join('');
+}
+function setAddPerson(n) { addPersonName = n; renderAddPersonOptions(); updateAddPreview(); }
+
+function openAddModal() {
+  $('addDate').value = new Date().toISOString().slice(0, 10);
+  $('addDistance').value = ''; $('addH').value = ''; $('addM').value = ''; $('addS').value = '';
+  $('addMemo').value = '';
+  updateAddPreview();
+  openModal('addModal');
+}
+function updateAddPreview() {
+  const km = parseFloat($('addDistance').value) || 0;
+  const h = parseInt($('addH').value) || 0, m = parseInt($('addM').value) || 0, s = parseInt($('addS').value) || 0;
+  const sec = h*3600 + m*60 + s;
+  const kcal = calcKcal(km, addPersonName);
+  let html = '';
+  if (km && sec) html += `평균 페이스 <strong>${paceFromSec(sec, km)}/km</strong>`;
+  if (km) { if (html) html += ' · '; html += `예상 소모 <strong>${kcal} kcal</strong> ≈ ${getFood(kcal)}`; }
+  if (!html) html = '거리·시간을 입력하면 페이스 · 칼로리가 자동 계산돼요';
+  $('addPreview').innerHTML = html;
+}
+['addDistance','addH','addM','addS'].forEach(id => {
+  document.addEventListener('input', e => { if (e.target && e.target.id === id) updateAddPreview(); });
+});
+
+async function submitAdd() {
+  const u = getUserByName(addPersonName);
+  if (!u) { toast('사용자를 찾을 수 없어요'); return; }
+  const date = $('addDate').value;
+  const km = parseFloat($('addDistance').value);
+  const h = parseInt($('addH').value) || 0, m = parseInt($('addM').value) || 0, s = parseInt($('addS').value) || 0;
+  const sec = h*3600 + m*60 + s;
+  if (!date) { toast('날짜를 선택해 주세요'); return; }
+  if (!km || km <= 0) { toast('거리를 입력해 주세요'); return; }
+  if (!sec) { toast('시간을 입력해 주세요'); return; }
+
+  $('addSubmit').disabled = true;
+  const { error } = await sb.from('run_log').insert({
+    user_id: u.user_id, run_date: date, distance: km, duration_seconds: sec,
+    memo: $('addMemo').value || null
+  });
+  $('addSubmit').disabled = false;
+  if (error) {
+    toast('저장 실패: ' + error.message);
+    if (error.message.toLowerCase().includes('row-level') || error.message.toLowerCase().includes('policy')) {
+      showHelp(`<b>RLS 정책이 막혀있어요.</b> SQL Editor에 아래를 실행해 주세요:<br><code>CREATE POLICY p_log ON run_log FOR ALL TO anon USING (true) WITH CHECK (true);</code>`);
+    }
+    return;
+  }
+  toast('기록이 저장됐어요 🏃‍♀️');
+  closeModal('addModal');
+  await loadAll();
+}
+
+function editLog(id) {
+  const log = logs.find(l => l.id === id);
+  if (!log) return;
+  const u = getUserById(log.user_id);
+  const name = u ? u.user_name : '?';
+
+  $('addDate').value = log.run_date;
+  $('addDistance').value = parseFloat(log.distance || 0);
+  const sec = parseInt(log.duration_seconds || 0);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  $('addH').value = h || '';
+  $('addM').value = m || '';
+  $('addS').value = s || '';
+  $('addMemo').value = log.memo || '';
+  addPersonName = name;
+
+  const modalTitle = document.querySelector('#addModal h3');
+  const submitBtn = $('addSubmit');
+  modalTitle.textContent = '러닝 기록 수정';
+  submitBtn.textContent = '수정';
+  submitBtn.onclick = () => submitEdit(id);
+
+  renderAddPersonOptions();
+  updateAddPreview();
+  openModal('addModal');
+}
+
+async function submitEdit(id) {
+  const u = getUserByName(addPersonName);
+  if (!u) { toast('사용자를 찾을 수 없어요'); return; }
+  const date = $('addDate').value;
+  const km = parseFloat($('addDistance').value);
+  const h = parseInt($('addH').value) || 0, m = parseInt($('addM').value) || 0, s = parseInt($('addS').value) || 0;
+  const sec = h*3600 + m*60 + s;
+  if (!date) { toast('날짜를 선택해 주세요'); return; }
+  if (!km || km <= 0) { toast('거리를 입력해 주세요'); return; }
+  if (!sec) { toast('시간을 입력해 주세요'); return; }
+
+  const { error } = await sb.from('run_log').update({
+    user_id: u.user_id, run_date: date, distance: km, duration_seconds: sec,
+    memo: $('addMemo').value || null
+  }).eq('id', id);
+
+  if (error) { toast('수정 실패: ' + error.message); return; }
+  toast('수정됐어요');
+  const modalTitle = document.querySelector('#addModal h3');
+  const submitBtn = $('addSubmit');
+  modalTitle.textContent = '러닝 기록 추가';
+  submitBtn.textContent = '저장';
+  submitBtn.onclick = submitAdd;
+  closeModal('addModal');
+  await loadAll();
+}
+
+async function deleteLog(id) {
+  if (!confirm('이 기록을 삭제할까요?')) return;
+  const { error } = await sb.from('run_log').delete().eq('id', id);
+  if (error) { toast('삭제 실패: ' + error.message); return; }
+  toast('삭제됐어요'); await loadAll();
+}
+
+function openGoal(userId, name) {
+  goalEditingUserId = userId;
+  $('goalModalTitle').textContent = `${name} 목표 설정`;
+  const ex = goals.find(g => String(g.user_id) === String(userId));
+  if (ex) { $('goalType').value = ex.goal_type; $('goalValue').value = ex.target_value; }
+  else { $('goalType').value = 'MONTHLY_DISTANCE'; $('goalValue').value = ''; }
+  openModal('goalModal');
+}
+
+async function submitGoal() {
+  const type = $('goalType').value;
+  const val = parseFloat($('goalValue').value);
+  if (!val || val <= 0) { toast('목표값을 입력해 주세요'); return; }
+  const y = today.getFullYear(), m = today.getMonth() + 1;
+  await sb.from('run_goal').delete().eq('user_id', goalEditingUserId).eq('goal_year', y).eq('goal_month', m);
+  const { error } = await sb.from('run_goal').insert({ user_id: goalEditingUserId, goal_year: y, goal_month: m, goal_type: type, target_value: val });
+  if (error) { toast('저장 실패: ' + error.message); return; }
+  toast('목표가 저장됐어요!'); closeModal('goalModal'); await loadAll();
+}
+
+function openSetup() {
+  $('weightMh').value = localStorage.getItem('weight_미현') || '';
+  $('weightHj').value = localStorage.getItem('weight_현주') || '';
+  openModal('setupModal');
+}
+function submitWeights() {
+  if ($('weightMh').value) setWeight('미현', $('weightMh').value);
+  if ($('weightHj').value) setWeight('현주', $('weightHj').value);
+  closeModal('setupModal'); renderAll(); toast('저장됐어요');
+}
+
+
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('show'); });
+});
+
+loadAll();
+
+// 위치를 못 받으면 조용히 사라지지 않고 이유를 보여줌 (누르면 다시 시도)
+function weatherHint(msg) {
+  const line = $('weatherLine');
+  if (!line) return;
+  line.textContent = msg;
+  line.classList.add('hint');
+  line.onclick = () => { line.classList.remove('hint'); line.onclick = null; loadWeather(); };
+}
+
+async function loadWeather() {
+  if (!navigator.geolocation) { weatherHint('📍 이 브라우저는 위치를 지원하지 않아요'); return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude: lat, longitude: lon } = pos.coords;
+    try {
+      const [wRes, gRes] = await Promise.all([
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=auto`),
+        fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=ko`)
+      ]);
+      const wData = await wRes.json();
+      const gData = await gRes.json();
+      const temp = Math.round(wData.current.temperature_2m);
+      const code = wData.current.weather_code;
+      const wind = wData.current.wind_speed_10m;
+      const city = gData.address?.city || gData.address?.town || gData.address?.county || gData.address?.state || '';
+
+      let emoji = '☀️', desc = '맑음';
+      if (code === 0)       { emoji = '☀️'; desc = '맑음'; }
+      else if (code <= 2)   { emoji = '🌤️'; desc = '구름 조금'; }
+      else if (code === 3)  { emoji = '☁️'; desc = '흐림'; }
+      else if (code <= 48)  { emoji = '🌫️'; desc = '안개'; }
+      else if (code <= 55)  { emoji = '🌦️'; desc = '이슬비'; }
+      else if (code <= 65)  { emoji = '🌧️'; desc = '비'; }
+      else if (code <= 77)  { emoji = '❄️'; desc = '눈'; }
+      else if (code <= 82)  { emoji = '🌧️'; desc = '소나기'; }
+      else                  { emoji = '⛈️'; desc = '천둥번개'; }
+
+      const isRain = code >= 51 && code <= 82;
+      const isSnow = code >= 71 && code <= 77;
+      const isStorm = code >= 95;
+
+      // 한 줄에 들어가도록 짧게
+      let outfit = '';
+      if (isStorm)        outfit = '실내 운동 추천';
+      else if (isSnow)    outfit = '방한·방수 풀레이어';
+      else if (temp < 0)  outfit = '기모 타이즈 + 방풍 재킷 + 장갑';
+      else if (temp < 5)  outfit = '기모 타이즈 + 바람막이';
+      else if (temp < 10) outfit = '긴팔 + 얇은 재킷';
+      else if (temp < 15) outfit = '긴팔 + 바람막이';
+      else if (temp < 20) outfit = '반팔 + 얇은 긴팔';
+      else if (temp < 25) outfit = '반팔 + 반바지';
+      else if (temp < 30) outfit = '반팔 + 반바지 + 모자';
+      else                outfit = '초경량 반팔 + 모자 필수';
+      if (isRain && !isSnow && !isStorm) outfit += ' + 방수 재킷';
+
+      const line = $('weatherLine');
+      if (!line) return;
+      line.classList.remove('hint');
+      line.onclick = null;
+      line.textContent = `${emoji} ${temp}°C ${desc}${city ? ' · ' + city : ''} · 👕 ${outfit}`;
+      line.title = line.textContent;
+    } catch (e) {
+      weatherHint('☁️ 날씨를 못 불러왔어요 · 다시 시도');
+    }
+  }, err => {
+    weatherHint(err.code === 1 ? '📍 위치를 허용하면 날씨가 보여요' : '📍 위치를 못 찾았어요 · 다시 시도');
+  }, { timeout: 8000, maximumAge: 600000 });
+}
+loadWeather();
+</script>
+</body>
+</html>
