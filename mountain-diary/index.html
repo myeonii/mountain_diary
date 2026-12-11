@@ -84,25 +84,34 @@
     <div class="mlist-card">
       <h2>📍 100산 목록 <span class="sub" style="font-weight:400;font-size:12px">편집모드를 켜면 체크박스로 인증 토글</span></h2>
       <div class="toolbar">
-        <label>지역</label>
-        <select id="f-region"><option value="">전체</option></select>
-        <label>상태</label>
-        <select id="f-status">
-          <option value="">전체</option>
-          <option value="all">다 같이 간 산</option>
-          <option value="none">안간산 (0명)</option>
-          <option value="one">한 명만</option>
-          <option value="catchup">한 명만 빠짐</option>
-          <option value="open">미완등</option>
-        </select>
-        <label>멤버</label>
-        <select id="f-member"><option value="">전체</option></select>
-        <select id="f-member-state">
-          <option value="not">안 간 산</option>
-          <option value="went">간 산</option>
-        </select>
-        <input type="text" id="f-search" placeholder="산이름 검색…" />
-        <div class="right">
+        <div class="filters">
+          <label class="fl">
+            <span>지역</span>
+            <select id="f-region"><option value="">전체 지역</option></select>
+          </label>
+          <label class="fl">
+            <span>팀 진행</span>
+            <select id="f-status">
+              <option value="">전체</option>
+              <option value="all">♥ 다 같이 간 산</option>
+              <option value="open">아직 다 같이는 못 간 산</option>
+              <option value="catchup">한 명만 빠진 산</option>
+              <option value="one">한 명만 간 산</option>
+              <option value="none">아무도 안 간 산</option>
+            </select>
+          </label>
+          <label class="fl fl-member">
+            <span>멤버</span>
+            <select id="f-member"><option value="">전체 멤버</option></select>
+          </label>
+          <label class="fl fl-search">
+            <span>검색</span>
+            <input type="search" id="f-search" placeholder="산 이름·지역·주소" />
+          </label>
+        </div>
+        <div class="filter-foot">
+          <span class="f-count" id="f-count"></span>
+          <button class="btn f-reset" id="f-reset" hidden>✕ 필터 초기화</button>
           <button class="btn" id="btn-edit">✏️ 편집모드</button>
         </div>
       </div>
@@ -170,6 +179,22 @@
   </div>
 </div>
 
-<script src="script.js"></script>
+<!-- 공용 다이얼로그 (alert / confirm / 날짜 입력) -->
+<div class="modal-bg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+  <div class="modal dlg">
+    <h3 id="dlg-title"></h3>
+    <div class="dlg-msg" id="dlg-msg"></div>
+    <div class="dlg-input-wrap" id="dlg-input-wrap">
+      <input type="date" id="dlg-input" />
+    </div>
+    <div class="row">
+      <button class="btn dlg-extra" id="dlg-extra"></button>
+      <button class="btn" id="dlg-cancel">취소</button>
+      <button class="btn primary" id="dlg-ok">확인</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
