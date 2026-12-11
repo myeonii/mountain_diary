@@ -60,11 +60,24 @@
     padding: 18px; margin-bottom: 14px;
   }
   .qlog-big h2 { margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-  .qlog-big .field { display: grid; grid-template-columns: 80px 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+  /* minmax(0,1fr): 칸 안 입력창의 고유 최소 폭 때문에 칸이 늘어나지 않게 */
+  .qlog-big .field { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
   .qlog-big .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
   .qlog-big .field select, .qlog-big .field input {
     border: 1px solid var(--line); background: white; padding: 10px 12px; border-radius: 8px;
-    font: inherit; color: inherit; width: 100%;
+    font: inherit; color: inherit; width: 100%; min-width: 0;
+  }
+
+  /* iOS Safari 날짜 입력칸: 자체 최소 폭이 있어서 width:100%를 무시하고 가로로 삐져나감.
+     기본 모양을 끄고 블록으로 만들면 칸에 맞춰짐. 모양을 끄면 빈 칸 높이가 줄어서 최소 높이 지정 */
+  input[type="date"] {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; max-width: 100%; min-width: 0;
+    min-height: 44px; line-height: 1.4;
+  }
+  input[type="date"]::-webkit-date-and-time-value { text-align: left; } /* iOS는 기본이 가운데 정렬 */
+  @media (max-width: 600px) {
+    .qlog-big .field input, .qlog-big .field select { font-size: 16px; }  /* 16px 미만이면 iOS가 확대 */
   }
   .qlog-big .submit-row { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
   .qlog-big button.primary {
@@ -243,37 +256,82 @@
   .stat .label { font-size: 11px; color: var(--muted); line-height: 1.3; }
   .stat .v { font-size: 18px; font-weight: 800; letter-spacing: -.5px; margin-top: 4px; }
 
-  /* region map (지역별 한국 컨셉 지도) */
+  /* 지역별 진행도 */
   .kmap {
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
     padding: 14px; margin-bottom: 14px;
+    /* 한 색(초록) 5단계: 0명 → 전원. 0단계도 흰 배경에서 보이게 */
+    --r0: #e6ebe7; --r1: #c6e0d0; --r2: #8fc7a8; --r3: #4f9a70; --r4: #2f6a48;
   }
-  .kmap h3 { margin: 0 0 10px; font-size: 14px; }
-  /* 좌: 타일 지도, 우: 선택 지역 상세 */
+  .kmap h3 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  /* 보기 전환 (팀 진행 | 멤버별) */
+  .kmap .seg { display: inline-flex; background: #eef2ee; border-radius: 8px; padding: 2px; margin-left: auto; }
+  .kmap .seg button {
+    border: 0; background: transparent; font: inherit; font-size: 12px; padding: 5px 12px;
+    border-radius: 6px; cursor: pointer; color: var(--muted);
+  }
+  .kmap .seg button[aria-selected="true"] { background: white; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  /* 좌: 진행도, 우: 선택 지역 상세 */
   .kmap-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: 14px;
     align-items: start;
   }
   @media (max-width: 900px) {
     .kmap-body { grid-template-columns: 1fr; }
   }
-  .kmap-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 78px;
-    gap: 6px;
+  .rlegend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .rlegend .rl { display: inline-flex; align-items: center; gap: 4px; }
+  .rlegend .rl .rcell { width: 12px; height: 12px; display: inline-block; }
+  .rlegend-right { margin-left: auto; }
+
+  /* 팀 진행: 지역 한 줄 = [이름] [산 칸들] [다같이 수] */
+  .rrows { display: flex; flex-direction: column; gap: 2px; }
+  .rrow {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px; align-items: center; gap: 10px;
+    width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left;
+    padding: 5px 6px; border-radius: 8px; cursor: pointer;
   }
-  .ktile { cursor: pointer; }
-  .ktile.active {
-    outline: 3px solid var(--primary); outline-offset: -1px;
-    box-shadow: 0 4px 14px rgba(47,106,72,.2);
-  }
+  .rrow:hover { background: #f3f6f3; }
+  .rrow.active { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+  .rrow:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .rrow .rname { font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .rrow .rname small { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .rcells { display: grid; gap: 2px; }
+  .rcell { height: 16px; border-radius: 3px; background: var(--r0); }
+  .rcell.l1 { background: var(--r1); }
+  .rcell.l2 { background: var(--r2); }
+  .rcell.l3 { background: var(--r3); }
+  .rcell.l4 { background: var(--r4); }
+  .rrow .rsum { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .rrow .rsum b { color: var(--ink); }
+
+  /* 멤버별: 지역 × 멤버 표 */
+  .mtable-wrap { overflow-x: auto; }
+  .mtable { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+  .mtable thead th { font-size: 11px; color: var(--muted); font-weight: 600; padding: 2px 4px; text-align: center; white-space: nowrap; }
+  .mtable thead th:first-child { text-align: left; }
+  .mtable .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .mtable tbody tr { cursor: pointer; }
+  .mtable tbody th { text-align: left; font-weight: 700; font-size: 13px; padding: 4px 6px; white-space: nowrap; border-radius: 6px; }
+  .mtable tbody th small { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 4px; }
+  .mtable tbody tr:hover th { background: #f3f6f3; }
+  .mtable tbody tr.active th { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+  .mtable .mc { text-align: center; padding: 5px 2px; border-radius: 5px; font-variant-numeric: tabular-nums; background: var(--r0); color: var(--ink); }
+  .mtable .mc small { opacity: .7; font-size: 10px; }
+  .mtable .mc.l1 { background: var(--r1); }
+  .mtable .mc.l2 { background: var(--r2); }
+  .mtable .mc.l3 { background: var(--r3); color: white; }
+  .mtable .mc.l4 { background: var(--r4); color: white; }
+  .mtable .mc.best { font-weight: 800; }
+  .mtable .mc.together { background: transparent; color: #db2777; font-weight: 700; }
+  .mtable .mc.together.zero { color: var(--muted); font-weight: 400; }
+
   .kmap-detail {
     background: #f9fbf9; border: 1px solid var(--line);
     border-radius: 10px; padding: 12px 14px;
-    max-height: 480px; overflow-y: auto;
+    max-height: 520px; overflow-y: auto;
   }
   .kmap-detail h4 { margin: 0 0 10px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
   .kmap-detail h4 .pill {
@@ -293,32 +351,13 @@
     color: white; line-height: 1.5; white-space: nowrap;
   }
   .kmd-mem.no { background: #e7ece8; color: #95a39c; text-decoration: line-through; }
-  .ktile {
-    background: #eff5f1; border: 1px solid #d8e4dd; border-radius: 8px;
-    padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between;
-    transition: transform .1s;
-    position: relative; overflow: hidden;
+  @media (max-width: 600px) {
+    .rrow { grid-template-columns: 52px minmax(0, 1fr) 36px; gap: 6px; padding: 5px 2px; }
+    .rrow .rname small { display: block; margin-left: 0; }
+    .rcell { height: 14px; }
+    .rlegend-right { margin-left: 0; width: 100%; }
+    .mtable tbody th small { display: block; margin-left: 0; }
   }
-  .ktile:hover { transform: translateY(-1px); }
-  .ktile.l0 { background: #f4f6f3; }
-  .ktile.l1 { background: #dceadf; border-color: #b9d3c0; }
-  .ktile.l2 { background: #b6d8c0; border-color: #8fbf9c; }
-  .ktile.l3 { background: #7fb78c; border-color: #5fad75; color: white; }
-  .ktile.l4 { background: #2f6a48; border-color: #1f4d33; color: white; }
-  .ktile .rname { font-weight: 700; font-size: 13px; }
-  .ktile .rnum { font-size: 11px; opacity: .9; }
-  .ktile .rpct { font-size: 16px; font-weight: 800; letter-spacing: -.5px; align-self: flex-end; }
-  .ktile .rcrown { position: absolute; top: 4px; right: 6px; font-size: 12px; }
-  @media (max-width: 720px) {
-    .kmap-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 64px; }
-    .kmap-grid .ktile { grid-row: auto !important; grid-column: auto !important; padding: 5px 7px; }
-  }
-  .kmap-legend {
-    display: flex; align-items: center; gap: 8px; margin-top: 10px;
-    font-size: 11px; color: var(--muted); flex-wrap: wrap;
-  }
-  .kmap-legend .swatch { display: inline-flex; gap: 3px; }
-  .kmap-legend .swatch span { width: 14px; height: 14px; border-radius: 3px; }
 
   /* filters */
   .toolbar {

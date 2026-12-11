@@ -1,5 +1,6 @@
 // 현황 탭: 월별 산행 차트, 최근 인증, 다가오는 일정
 import { climbedRow, state, userColor, wishRow } from "../state.js";
+import { attachTooltip } from "../ui.js";
 import { escapeAttr, escapeHtml } from "../utils.js";
 
 export function renderDashboard() {
@@ -212,48 +213,7 @@ export function renderDashboard() {
     });
   });
 
-  attachChartTooltip();
-}
-
-// 월별 막대 툴팁 (hover / 키보드 포커스 / 모바일 탭)
-function getTooltip() {
-  let tt = document.getElementById("__htip");
-  if (!tt) {
-    tt = document.createElement("div");
-    tt.id = "__htip";
-    tt.className = "htooltip";
-    tt.setAttribute("role", "tooltip");
-    document.body.appendChild(tt);
-  }
-  return tt;
-}
-function showTipAt(col, tt) {
-  tt.textContent = col.dataset.tip;
-  tt.classList.add("show");
-  const r = col.getBoundingClientRect();
-  const tw = tt.offsetWidth, th = tt.offsetHeight;
-  let x = r.left + r.width / 2 - tw / 2;
-  let y = r.top - th - 8;
-  if (y < 8) y = r.bottom + 8;
-  x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
-  tt.style.left = x + "px";
-  tt.style.top = y + "px";
-}
-function attachChartTooltip() {
-  const tt = getTooltip();
-  const host = document.querySelector("#dash .mcols");
-  if (!host) return;
-  host.addEventListener("mouseover", e => { const c = e.target.closest(".mcol"); if (c) showTipAt(c, tt); });
-  host.addEventListener("mouseleave", () => tt.classList.remove("show"));
-  host.addEventListener("focusin", e => { const c = e.target.closest(".mcol"); if (c) showTipAt(c, tt); });
-  host.addEventListener("focusout", () => tt.classList.remove("show"));
-  host.addEventListener("touchstart", e => {
-    const c = e.target.closest(".mcol");
-    if (!c) return;
-    showTipAt(c, tt);
-    clearTimeout(host.__tipHide);
-    host.__tipHide = setTimeout(() => tt.classList.remove("show"), 2600);
-  }, { passive: true });
+  attachTooltip(document.querySelector("#dash .mcols"), ".mcol");
 }
 
 export function renderUpcomingHome() {

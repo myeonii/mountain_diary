@@ -123,3 +123,47 @@ export const uiAlert   = (title, message = "") => openDialog({ title, message, s
 export const uiConfirm = (title, message = "", okText = "확인", danger = false) =>
   openDialog({ title, message, okText, danger }).then(r => r === true);
 export const uiError   = (title, err) => uiAlert(title, errMsg(err));
+
+// ============================================================================
+// 공용 툴팁 — host 안의 selector 요소에 data-tip 텍스트를 띄움
+//   마우스 hover, 키보드 포커스(tabindex 필요), 모바일 탭 모두 지원
+// ============================================================================
+function getTooltip() {
+  let tt = document.getElementById("__htip");
+  if (!tt) {
+    tt = document.createElement("div");
+    tt.id = "__htip";
+    tt.className = "htooltip";
+    tt.setAttribute("role", "tooltip");
+    document.body.appendChild(tt);
+  }
+  return tt;
+}
+function showTipAt(el, tt) {
+  tt.textContent = el.dataset.tip;
+  tt.classList.add("show");
+  const r = el.getBoundingClientRect();
+  const tw = tt.offsetWidth, th = tt.offsetHeight;
+  let x = r.left + r.width / 2 - tw / 2;
+  let y = r.top - th - 8;
+  if (y < 8) y = r.bottom + 8;
+  x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+  tt.style.left = x + "px";
+  tt.style.top = y + "px";
+}
+export function attachTooltip(host, selector) {
+  if (!host) return;
+  const tt = getTooltip();
+  const pick = e => { const el = e.target.closest(selector); return el && el.dataset.tip ? el : null; };
+  host.addEventListener("mouseover", e => { const el = pick(e); if (el) showTipAt(el, tt); else tt.classList.remove("show"); });
+  host.addEventListener("mouseleave", () => tt.classList.remove("show"));
+  host.addEventListener("focusin", e => { const el = pick(e); if (el) showTipAt(el, tt); });
+  host.addEventListener("focusout", () => tt.classList.remove("show"));
+  host.addEventListener("touchstart", e => {
+    const el = pick(e);
+    if (!el) return;
+    showTipAt(el, tt);
+    clearTimeout(host.__tipHide);
+    host.__tipHide = setTimeout(() => tt.classList.remove("show"), 2600);
+  }, { passive: true });
+}

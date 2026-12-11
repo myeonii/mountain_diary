@@ -1,152 +1,169 @@
-// 현황 탭: 지역별 진행도 타일 지도
+// 현황 탭: 지역별 진행도
+//   팀 진행  — 지역마다 산 1개 = 칸 1개. 칸 수가 곧 지역 규모, 진하기 = 다녀온 멤버 수
+//   멤버별   — 지역 × 멤버 표. 칸마다 "간 산 / 지역 산 수"
+//   어느 쪽이든 지역을 누르면 오른쪽(모바일은 아래)에 그 지역 산 목록
 import { climberIds, regionGroup, state, userColor } from "../state.js";
+import { attachTooltip } from "../ui.js";
 import { escapeAttr, escapeHtml } from "../utils.js";
 
-// ============================================================================
-// 지역별 지도 (한국 컨셉 타일)
-// ============================================================================
-// 그리드 좌표 (row, col, rowSpan, colSpan) — 4컬럼 × 5행, 한국 모양 컨셉
-export const REGION_LAYOUT = {
-  "인천": [1, 1], "서울": [1, 2], "경기": [1, 3], "강원": [1, 4],
-  "충남": [2, 1], "충북": [2, 2], "경북": [2, 3], "울산": [2, 4],
-  "전북": [3, 1], "광주": [3, 2], "대구": [3, 3], "부산": [3, 4],
-  "전남": [4, 1, 1, 2], "경남": [4, 3, 1, 2],
-  "제주": [5, 1, 1, 4],
-};
-export const REGION_ALIAS = {
-  "전남/광주": "전남",
-  "경북 대구": "대구",
-};
+// 0명 → 0, 전원 → 4, 그 사이는 1~3 (멤버 수가 달라져도 5단계 유지)
+function level(cnt, n) {
+  if (cnt <= 0 || n <= 0) return 0;
+  if (cnt >= n) return 4;
+  return 1 + Math.floor((cnt - 1) * 3 / Math.max(n - 1, 1));
+}
+// 비율 → 0~4 (멤버별 표의 칸 진하기)
+function ratioLevel(r) {
+  if (r <= 0) return 0;
+  if (r < 0.25) return 1;
+  if (r < 0.5) return 2;
+  if (r < 0.75) return 3;
+  return 4;
+}
+
+// 지역별 집계: 산이 있는 지역만, 산 많은 순
+function buildRegions() {
+  const map = new Map();
+  state.mountains.forEach(m => {
+    const reg = regionGroup((m.region || "").trim()) || "기타";
+    if (!map.has(reg)) map.set(reg, { name: reg, mountains: [] });
+    map.get(reg).mountains.push({ m, ids: climberIds(m.mountain_id) });
+  });
+  const n = state.users.length;
+  const regions = [...map.values()].map(g => {
+    g.mountains.sort((a, b) => b.ids.length - a.ids.length ||
+      (a.m.mountain_name || "").localeCompare(b.m.mountain_name || "", "ko"));
+    g.allClimbed = n ? g.mountains.filter(x => x.ids.length === n).length : 0;
+    g.none = g.mountains.filter(x => x.ids.length === 0).length;
+    g.byUser = new Map(state.users.map(u => [u.user_id, g.mountains.filter(x => x.ids.includes(u.user_id)).length]));
+    return g;
+  });
+  regions.sort((a, b) => b.mountains.length - a.mountains.length || a.name.localeCompare(b.name, "ko"));
+  return regions;
+}
 
 export function renderMap() {
-  // 지역별 집계
-  const groups = new Map();
-  state.mountains.forEach(m => {
-    const raw = (m.region || "").trim();
-    const reg = REGION_ALIAS[raw] || regionGroup(raw);
-    if (!REGION_LAYOUT[reg]) return;
-    if (!groups.has(reg)) groups.set(reg, { mountains: [], climbs: 0, allClimbed: 0 });
-    const g = groups.get(reg);
-    g.mountains.push(m);
-    const cnt = climberIds(m.mountain_id).length;
-    g.climbs += cnt;
-    if (state.users.length > 0 && cnt === state.users.length) g.allClimbed++;
-  });
+  const regions = buildRegions();
+  const n = state.users.length;
+  if (!state.mapMode) state.mapMode = "team";
+  if (!state.selectedRegion || !regions.some(r => r.name === state.selectedRegion)) {
+    state.selectedRegion = regions[0] ? regions[0].name : null;
+  }
+  const sel = state.selectedRegion;
+  const maxCount = Math.max(1, ...regions.map(r => r.mountains.length));
+  const userName = id => (state.users.find(u => u.user_id === id) || {}).user_name || "?";
 
-  // 1등 (다같이 간 산 비율 최고) 찾기
-  let topReg = null, topRatio = -1;
-  groups.forEach((g, reg) => {
-    const r = g.mountains.length === 0 ? 0 : g.allClimbed / g.mountains.length;
-    if (r > topRatio) { topRatio = r; topReg = reg; }
-  });
-
-  // 선택된 지역 자동 설정 (없으면 첫 번째 데이터 있는 지역)
-  if (!state.selectedRegion || !groups.has(state.selectedRegion)) {
-    state.selectedRegion = topReg || (groups.size > 0 ? groups.keys().next().value : null);
+  let body;
+  if (state.mapMode === "team") {
+    // ---- 팀 진행: 산 1개 = 칸 1개 ----
+    const rows = regions.map(g => {
+      const cells = g.mountains.map(({ m, ids }) => {
+        const who = ids.length === 0 ? "아직 아무도 안 감"
+          : ids.length === n ? "♥ 다 같이 감"
+          : ids.map(userName).join(", ") + " 감";
+        const tip = `${m.mountain_name}${m.height ? ` · ${m.height}m` : ""}\n${who}`;
+        return `<span class="rcell l${level(ids.length, n)}" data-tip="${escapeAttr(tip).replace(/\n/g, "&#10;")}"></span>`;
+      }).join("");
+      const tot = g.mountains.length;
+      return `<button class="rrow${g.name === sel ? " active" : ""}" data-r="${escapeAttr(g.name)}"
+          aria-label="${escapeAttr(`${g.name} ${tot}산, 다 같이 간 산 ${g.allClimbed}, 아무도 안 간 산 ${g.none}`)}">
+        <span class="rname">${escapeHtml(g.name)}<small>${tot}산</small></span>
+        <span class="rcells" style="grid-template-columns:repeat(${maxCount}, minmax(0, 1fr))">${cells}</span>
+        <span class="rsum"><b>${g.allClimbed}</b>/${tot}</span>
+      </button>`;
+    }).join("");
+    const steps = [0, 1, 2, 3, 4];
+    const stepLabel = lv => n === 4 ? (lv === 4 ? "♥ 4명" : `${lv}명`)
+      : lv === 0 ? "0명" : lv === 4 ? `♥ ${n}명` : "";
+    body = `
+      <div class="rlegend">
+        <span>다녀온 멤버 수</span>
+        ${steps.map(lv => `<span class="rl"><span class="rcell l${lv}"></span>${stepLabel(lv)}</span>`).join("")}
+        <span class="rlegend-right">오른쪽 숫자 = 다 같이 간 산</span>
+      </div>
+      <div class="rrows" id="kmap-rows">${rows}</div>`;
+  } else {
+    // ---- 멤버별: 지역 × 멤버 표 ----
+    const head = state.users.map((u, i) =>
+      `<th><span class="dot" style="background:${userColor(i)}"></span>${escapeHtml(u.user_name)}</th>`).join("");
+    const rows = regions.map(g => {
+      const tot = g.mountains.length;
+      const best = Math.max(0, ...g.byUser.values());
+      const cells = state.users.map(u => {
+        const c = g.byUser.get(u.user_id);
+        const lv = ratioLevel(c / tot);
+        const top = c > 0 && c === best ? " best" : "";
+        return `<td class="mc l${lv}${top}" data-tip="${escapeAttr(`${u.user_name} · ${g.name}\n${tot}산 중 ${c}산 다녀옴 (${Math.round(c / tot * 100)}%)`).replace(/\n/g, "&#10;")}">${c}<small>/${tot}</small></td>`;
+      }).join("");
+      return `<tr class="${g.name === sel ? "active" : ""}" data-r="${escapeAttr(g.name)}">
+        <th scope="row">${escapeHtml(g.name)}<small>${tot}산</small></th>
+        ${cells}
+        <td class="mc together${g.allClimbed ? "" : " zero"}">${g.allClimbed ? `♥ ${g.allClimbed}` : "·"}</td>
+      </tr>`;
+    }).join("");
+    body = `
+      <div class="rlegend">
+        <span>칸 = 그 멤버가 지역에서 간 산 / 지역 산 수 · 진할수록 많이 감 · <b>굵게</b> = 그 지역 1등</span>
+      </div>
+      <div class="mtable-wrap" id="kmap-rows">
+        <table class="mtable">
+          <thead><tr><th>지역</th>${head}<th>다같이</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
   }
 
-  let tiles = "";
-  Object.entries(REGION_LAYOUT).forEach(([reg, pos]) => {
-    const [r, c, rs = 1, cs = 1] = pos;
-    const g = groups.get(reg) || { mountains: [], climbs: 0, allClimbed: 0 };
-    const total = g.mountains.length;
-    const maxClimbs = total * Math.max(state.users.length, 1);
-    const pct = maxClimbs ? Math.round(g.climbs / maxClimbs * 100) : 0;
-    const lvl = total === 0 ? "l0"
-              : pct === 0 ? "l0"
-              : pct < 25 ? "l1"
-              : pct < 50 ? "l2"
-              : pct < 75 ? "l3" : "l4";
-    const crown = (reg === topReg && g.allClimbed > 0) ? '<span class="rcrown" title="다같이 간 비율 최고">👑</span>' : '';
-    const sub = total === 0
-      ? '<div class="rnum">(없음)</div>'
-      : `<div class="rnum">${g.allClimbed}/${total} 완등</div>`;
-    const active = (reg === state.selectedRegion) ? " active" : "";
-    tiles += `
-      <div class="ktile ${lvl}${active}" data-r="${escapeAttr(reg)}"
-           style="grid-row:${r} / span ${rs}; grid-column:${c} / span ${cs}"
-           title="${escapeAttr(reg)} · ${total}산 · 다같이 ${g.allClimbed}/${total} · 팀완성도 ${pct}%">
-        ${crown}
-        <div class="rname">${escapeHtml(reg)}</div>
-        ${sub}
-        <div class="rpct">${pct}%</div>
-      </div>`;
-  });
-
-  // 선택 지역의 상세 패널
-  const detailHtml = renderRegionDetail(state.selectedRegion, groups);
+  const detailHtml = renderRegionDetail(regions.find(r => r.name === sel));
 
   document.getElementById("kmap").innerHTML = `
-    <h3>🗺️ 지역별 진행도 <span class="sub" style="font-weight:400;margin-left:8px">타일을 클릭하면 그 지역 산 목록 · 색 진할수록 팀 완성도 ↑ · 👑 = 다같이 간 비율 1위</span></h3>
+    <h3>🗺️ 지역별 진행도
+      <span class="seg" role="tablist">
+        <button role="tab" data-mode="team" aria-selected="${state.mapMode === "team"}">팀 진행</button>
+        <button role="tab" data-mode="member" aria-selected="${state.mapMode === "member"}">멤버별</button>
+      </span>
+    </h3>
     <div class="kmap-body">
-      <div>
-        <div class="kmap-grid">${tiles}</div>
-        <div class="kmap-legend">
-          0%
-          <span class="swatch">
-            <span style="background:#f4f6f3"></span>
-            <span style="background:#dceadf"></span>
-            <span style="background:#b6d8c0"></span>
-            <span style="background:#7fb78c"></span>
-            <span style="background:#2f6a48"></span>
-          </span>
-          100%
-        </div>
-      </div>
+      <div class="kmap-main">${body}</div>
       <div class="kmap-detail">${detailHtml}</div>
     </div>
   `;
 
-  // 타일 클릭 → 지역 선택
-  document.querySelectorAll("#kmap .ktile").forEach(el => {
-    el.addEventListener("click", () => {
-      state.selectedRegion = el.dataset.r;
-      renderMap();
-    });
-  });
+  const root = document.getElementById("kmap");
+  root.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    state.mapMode = b.dataset.mode;
+    renderMap();
+  }));
+  // 지역 선택: 전체를 다시 그리지 않고 선택 표시 + 상세만 바꿈 (탭한 칸의 툴팁이 유지되도록)
+  root.querySelectorAll("[data-r]").forEach(el => el.addEventListener("click", () => {
+    if (state.selectedRegion === el.dataset.r) return;
+    state.selectedRegion = el.dataset.r;
+    root.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("active", x === el));
+    const detail = root.querySelector(".kmap-detail");
+    detail.innerHTML = renderRegionDetail(regions.find(r => r.name === state.selectedRegion));
+    detail.scrollTop = 0;
+  }));
+  attachTooltip(document.getElementById("kmap-rows"), "[data-tip]");
 }
 
-export function renderRegionDetail(reg, groups) {
-  if (!reg) {
-    return '<div class="kmd-empty">아직 데이터가 없어요.</div>';
-  }
-  const g = groups.get(reg);
-  if (!g || g.mountains.length === 0) {
-    return `<h4>${escapeHtml(reg)} <span class="pill">0산</span></h4>
-            <div class="kmd-empty">이 지역에는 등록된 산이 없어요.</div>`;
-  }
-  // 원래 인덱스(색깔)
+function renderRegionDetail(g) {
+  if (!g) return '<div class="kmd-empty">아직 데이터가 없어요.</div>';
   const origIdx = new Map(state.users.map((u, i) => [u.user_id, i]));
-
-  // 정렬: 다같이 간 산 먼저, 그 다음 인증인원 많은 순, 산이름순
-  const sorted = g.mountains.slice().sort((a, b) => {
-    const ca = climberIds(a.mountain_id).length;
-    const cb = climberIds(b.mountain_id).length;
-    if (cb !== ca) return cb - ca;
-    return (a.mountain_name || "").localeCompare(b.mountain_name || "");
-  });
-
-  const rows = sorted.map(m => {
-    const ids = climberIds(m.mountain_id);
+  const n = state.users.length;
+  const rows = g.mountains.map(({ m, ids }) => {
     const went = state.users.filter(u => ids.includes(u.user_id));
     const notWent = state.users.filter(u => !ids.includes(u.user_id));
-    const wentChips = went.map(u => {
-      const i = origIdx.get(u.user_id);
-      return `<span class="kmd-mem" style="background:${userColor(i)}">✓ ${escapeHtml(u.user_name)}</span>`;
-    }).join("");
-    const noChips = notWent.map(u =>
-      `<span class="kmd-mem no">${escapeHtml(u.user_name)}</span>`
-    ).join("");
-    const allDone = state.users.length > 0 && went.length === state.users.length;
+    const wentChips = went.map(u =>
+      `<span class="kmd-mem" style="background:${userColor(origIdx.get(u.user_id))}">✓ ${escapeHtml(u.user_name)}</span>`).join("");
+    const noChips = notWent.map(u => `<span class="kmd-mem no">${escapeHtml(u.user_name)}</span>`).join("");
+    const allDone = n > 0 && went.length === n;
     return `
       <div class="kmd-row">
         <div class="kmd-name">${allDone ? '<span style="color:#ec4899">♥ </span>' : ''}${escapeHtml(m.mountain_name)}
           <small>${escapeHtml(m.spot || "")} ${m.height ? "· " + m.height + "m" : ""}</small>
         </div>
-        <div class="kmd-mems">${wentChips}${noChips || (state.users.length === 0 ? '<span class="kmd-empty">멤버 없음</span>' : '')}</div>
+        <div class="kmd-mems">${wentChips}${noChips || (n === 0 ? '<span class="kmd-empty">멤버 없음</span>' : '')}</div>
       </div>`;
   }).join("");
-
-  const total = g.mountains.length;
-  return `<h4>${escapeHtml(reg)} <span class="pill">${total}산 · 다같이 ${g.allClimbed}/${total}</span></h4>${rows}`;
+  const tot = g.mountains.length;
+  return `<h4>${escapeHtml(g.name)} <span class="pill">${tot}산 · 다같이 ${g.allClimbed} · 아무도 ${g.none}</span></h4>${rows}`;
 }
