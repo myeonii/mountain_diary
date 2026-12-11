@@ -124,12 +124,13 @@
   <div id="tab-list" class="tab-pane" style="display:none">
     <div class="mlist-card">
       <h2>📍 100산 목록 <span class="sub" style="font-weight:400;font-size:12px">편집모드를 켜면 체크박스로 인증 토글</span></h2>
+      <!-- 1단계: 누구 (전체 / 멤버) → 2단계: 어떤 산 (전체면 팀 기준, 멤버면 간 산·안 간 산)
+           스크롤해도 화면 위에 붙어 있음 -->
+      <div class="fsteps">
+        <div class="fstep"><span class="fstep-l">누구</span><div class="fchips" id="f-who" role="group" aria-label="멤버 선택"></div></div>
+        <div class="fstep"><span class="fstep-l">어떤 산</span><div class="fchips" id="f-what" role="group" aria-label="산 상태 선택"></div></div>
+      </div>
       <div class="toolbar">
-        <!-- 1단계: 누구 (전체 / 멤버) → 2단계: 어떤 산 (전체면 팀 기준, 멤버면 간 산·안 간 산) -->
-        <div class="fsteps">
-          <div class="fstep"><span class="fstep-l">누구</span><div class="fchips" id="f-who" role="group" aria-label="멤버 선택"></div></div>
-          <div class="fstep"><span class="fstep-l">어떤 산</span><div class="fchips" id="f-what" role="group" aria-label="산 상태 선택"></div></div>
-        </div>
         <div class="filters">
           <label class="fl">
             <span>지역</span>
@@ -160,6 +161,9 @@
     </div>
   </div><!-- /tab-list -->
 </div>
+
+<!-- 많이 내려가면 나타나는 맨 위로 버튼 (main.js) -->
+<button class="to-top" id="to-top" aria-label="맨 위로" hidden>↑</button>
 
 <!-- 공용 다이얼로그 (alert / confirm / 날짜 입력) -->
 <div class="modal-bg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">

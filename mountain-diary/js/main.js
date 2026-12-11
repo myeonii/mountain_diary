@@ -103,6 +103,21 @@ if (rcptMonth === 10 || rcptMonth === 11 || rcptMonth === 0) {
   receiptBtn.hidden = false;
 }
 
+// 맨 위로 버튼: 화면 1.5개 이상 내려가면 보임
+const toTop = document.getElementById("to-top");
+let toTopOn = false;
+window.addEventListener("scroll", () => {
+  const on = window.scrollY > window.innerHeight * 1.5;
+  if (on === toTopOn) return;
+  toTopOn = on;
+  if (on) { toTop.hidden = false; requestAnimationFrame(() => toTop.classList.add("show")); }
+  else { toTop.classList.remove("show"); setTimeout(() => { if (!toTopOn) toTop.hidden = true; }, 200); }
+}, { passive: true });
+toTop.addEventListener("click", () => {
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+});
+
 setRenderer(renderAll);
 window.__app = { state, renderAll }; // 콘솔 디버깅용
 loadAll();

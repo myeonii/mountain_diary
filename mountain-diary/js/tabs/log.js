@@ -8,6 +8,10 @@ import { escapeAttr, escapeHtml, ymd } from "../utils.js";
 // ============================================================================
 // 내 인증 기록 (인증 탭)
 // ============================================================================
+// 한 번에 보여줄 개수: 20개씩, 더보기 누르면 20개 더 (멤버 필터 바꾸면 처음부터)
+const LOG_PAGE = 20;
+let logLimit = LOG_PAGE;
+
 export function renderLogList() {
   const sel = document.getElementById("log-filter-user");
   if (!sel) return;
@@ -49,7 +53,8 @@ export function renderLogList() {
   }
   // 한 줄 = [월.일] [멤버] [산 이름 · 지역·높이] [✕]. 연도는 바뀔 때만 구분선으로
   let prevYear = null;
-  rowsEl.innerHTML = all.map(c => {
+  const rest = all.length - logLimit;
+  rowsEl.innerHTML = all.slice(0, logLimit).map(c => {
     const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
     const u = userById.get(c.user_id);
     const i = userIdx.get(c.user_id) ?? 0;
@@ -66,7 +71,10 @@ export function renderLogList() {
       <span class="lname"><b>${escapeHtml(name)}</b><small>${escapeHtml(meta)}</small></span>
       <button class="ldel" aria-label="${escapeAttr(`${u ? u.user_name : '?'} ${name} 인증 삭제`)}" title="삭제">✕</button>
     </div>`;
-  }).join("");
+  }).join("") + (rest > 0 ? `<button type="button" class="feed-more" id="log-more">+ 더보기 (${rest})</button>` : "");
+
+  const more = document.getElementById("log-more");
+  if (more) more.addEventListener("click", () => { logLimit += LOG_PAGE; renderLogList(); });
 
   rowsEl.querySelectorAll(".ldel").forEach(btn => {
     btn.addEventListener("click", async e => {
@@ -101,6 +109,7 @@ export function renderLogList() {
 // 필터 드롭다운 변경 시 다시 렌더
 document.addEventListener("change", e => {
   if (e.target && e.target.id === "log-filter-user") {
+    logLimit = LOG_PAGE;
     renderLogList();
   }
   if (e.target && e.target.id === "wish-filter-user") {

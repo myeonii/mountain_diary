@@ -18,7 +18,7 @@
     background: var(--bg); color: var(--ink); line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 80px; overflow-x: hidden; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 80px; overflow-x: hidden; overflow-x: clip; } /* clip: 가로 넘침만 자르고 sticky 는 살림 */
 
   header.hero {
     background: linear-gradient(135deg, #2f6a48 0%, #4a8b65 100%);
@@ -94,13 +94,14 @@
     background: var(--card); border: 1px solid var(--line); border-radius: 12px;
     padding: 14px; margin-bottom: 14px;
   }
-  /* 안쪽 스크롤 — 길어지면 카드가 늘어나지 않고 내부에서 스크롤 */
+  /* PC: 안쪽 스크롤 / 폰: 페이지 스크롤 하나만 (20개씩 + 더보기) */
   #log-list-rows {
     max-height: 380px;
     overflow-y: auto;
     padding-right: 4px;
     -webkit-overflow-scrolling: touch;
   }
+  @media (max-width: 600px) { #log-list-rows { max-height: none; overflow: visible; padding-right: 0; } }
   .log-list h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .log-list .filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .log-list .filter-row > label { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -206,13 +207,7 @@
   @media (max-width: 600px) {
     .mlist-card .table-wrap { display: none; }
     .mlist-card .legend { display: none; }
-    .m-cards {
-      display: block;
-      max-height: 65vh;
-      overflow-y: auto;
-      padding-right: 4px;
-      -webkit-overflow-scrolling: touch;
-    }
+    .m-cards { display: block; }   /* 안쪽 스크롤 없이 페이지 스크롤 하나로 */
   }
 
   /* 글로벌 헤더 (탭 옆에 멤버/새로고침 버튼) */
@@ -468,15 +463,20 @@
   .toolbar .right { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap;}
 
   /* 100산 목록 필터 */
-  /* 1단계 누구 / 2단계 어떤 산: 알약 칩 (좁으면 가로 스크롤) */
-  .toolbar .fsteps { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-  .toolbar .fstep { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .toolbar .fstep-l { flex: none; width: 42px; font-size: 11px; color: var(--muted); font-weight: 600; }
-  .toolbar .fchips {
+  /* 1단계 누구 / 2단계 어떤 산: 알약 칩 (좁으면 가로 스크롤), 스크롤해도 화면 위에 고정 */
+  .fsteps {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 4px 10px rgba(47,106,72,.06);
+  }
+  .fstep { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fstep-l { flex: none; width: 42px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .fsteps .fchips {
     display: flex; gap: 5px; overflow-x: auto; min-width: 0; padding: 1px 0;
     scrollbar-width: none;
   }
-  .toolbar .fchips::-webkit-scrollbar { display: none; }
+  .fsteps .fchips::-webkit-scrollbar { display: none; }
   .fchip {
     flex: none; display: inline-flex; align-items: center; gap: 5px;
     border: 1px solid var(--line); background: white; color: var(--ink);
@@ -860,3 +860,14 @@
   .rcpt-actions { display: flex; gap: 6px; padding: 10px 14px 4px; }
   .rcpt-actions .btn { flex: 1; }
   .rcpt-hint { font-size: 11px; color: var(--muted); text-align: center; padding: 0 14px 10px; }
+
+  /* 맨 위로 버튼: 많이 내려갔을 때만 */
+  .to-top {
+    position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60;
+    width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--card); color: var(--primary); font-size: 18px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.15); display: grid; place-items: center;
+    opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s;
+  }
+  .to-top.show { opacity: 1; transform: none; }
+  .to-top[hidden] { display: none; }
