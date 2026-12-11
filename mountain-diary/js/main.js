@@ -5,7 +5,7 @@ import { renderLogList, renderQuickLog } from "./tabs/log.js";
 import { renderTable } from "./tabs/table.js";
 import { renderWishTab } from "./tabs/wish.js";
 import { hideBanner, setBanner, showLoadError } from "./ui.js";
-import { fitHeatmap, renderDashboard, renderUpcomingHome } from "./views/dashboard.js";
+import { renderDashboard, renderUpcomingHome } from "./views/dashboard.js";
 import { renderMap } from "./views/map.js";
 import { renderMembers, renderStats } from "./views/members.js";
 import { renderRecos } from "./views/recos.js";
@@ -74,10 +74,6 @@ function switchTab(tabName) {
   document.querySelectorAll(".tab-pane").forEach(p => {
     p.style.display = (p.id === "tab-" + tabName) ? "" : "none";
   });
-  // 홈 탭으로 돌아오면 히트맵 다시 맞춰야 (display:none 동안 clientWidth = 0)
-  if (tabName === "home") {
-    setTimeout(fitHeatmap, 50);
-  }
 }
 document.getElementById("tabs").addEventListener("click", e => {
   const b = e.target.closest(".tab");

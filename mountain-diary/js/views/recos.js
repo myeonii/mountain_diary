@@ -1,9 +1,8 @@
-// 현황 탭: 분석 카드 캐러셀
+// 현황 탭: 분석 카드 (누적 고도, 산행 궁합, 완등 예상일)
 import { climbedRow, climberIds, state, userClimbCount } from "../state.js";
 import { escapeHtml } from "../utils.js";
 
 export function renderRecos() {
-  const total = state.users.length;
   const counts = state.mountains.map(m => ({m, ids: climberIds(m.mountain_id)}));
   const now = new Date();
 
@@ -66,38 +65,12 @@ export function renderRecos() {
           <span class="who">${expected.getFullYear()}년 ${expected.getMonth()+1}월 예상</span></li>`;
       }).join("");
 
-  // --- 카드 4: 최장 산행 공백 ---
-  const gapItems = state.users.map(u => {
-    const dates = [];
-    state.checks.forEach(c => {
-      if (c.user_id === u.user_id && climbedRow(c) && c.climbed_at) {
-        const d = new Date(c.climbed_at);
-        if (!isNaN(d)) dates.push(d);
-      }
-    });
-    if (dates.length === 0) return { name: u.user_name, days: null, last: null };
-    const last = dates.reduce((a, b) => a > b ? a : b);
-    return { name: u.user_name, days: Math.floor((now - last) / 86400000), last };
-  }).sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
-  const gapHtml = gapItems.length === 0
-    ? '<li class="who">멤버가 없어요</li>'
-    : gapItems.map(g => {
-        if (g.days === null) return `<li><span><b>${escapeHtml(g.name)}</b></span><span class="who">기록 없음</span></li>`;
-        const tag = g.days >= 60 ? "😴 오랫동안 쉬는 중" : g.days >= 30 ? "🥱 슬슬 가야할 때" : g.days >= 14 ? "🙂 잠시 충전 중" : "🔥 활발하게 활동 중";
-        const mo = g.last.getMonth() + 1, da = g.last.getDate();
-        return `<li><span><b>${escapeHtml(g.name)}</b> <span class="who">마지막 ${mo}/${da}</span></span>
-          <span class="who">${g.days}일 공백 · ${tag}</span></li>`;
-      }).join("");
-
-  // --- 캐러셀 렌더 (2개씩 2세트) ---
+  // --- 카드 렌더 (페이지를 늘리면 자동으로 캐러셀이 됨) ---
   const pages = [
     [
       { title: "🏔️ 누적 고도 리포트",    body: elevationHtml + '<li style="list-style:none;margin:4px 0 2px"><small class="who">🏃 멤버별 기여도</small></li>' + userHeightsHtml },
       { title: "🤝 산행 궁합 (Best Duo)", body: chemistryHtml },
-    ],
-    [
       { title: "📅 완등 예상일 계산기",   body: completionHtml },
-      { title: "😴 최장 산행 공백",       body: gapHtml },
     ],
   ];
 
@@ -110,7 +83,8 @@ export function renderRecos() {
   state.recoDir = null;
   const gridHtml = pages[idx].map(c => `<div class="reco"><h3>${c.title}</h3><ul>${c.body}</ul></div>`).join("");
 
-  document.getElementById("recos").innerHTML = `
+  const multi = pages.length > 1;
+  document.getElementById("recos").innerHTML = multi ? `
     <div class="reco-nav-row">
       <button class="reco-nav-btn" id="reco-prev" ${idx === 0 ? 'disabled' : ''}>‹</button>
       <span class="reco-nav-label">${idx + 1} / ${pages.length}</span>
@@ -118,7 +92,8 @@ export function renderRecos() {
     </div>
     <div class="recos-grid${animClass}">${gridHtml}</div>
     <div class="reco-dots">${dots}</div>
-  `;
+  ` : `<div class="recos-grid">${gridHtml}</div>`;
+  if (!multi) return;
 
   document.getElementById("reco-prev").onclick = () => { state.recoDir = "prev"; state.recoIdx = idx - 1; renderRecos(); };
   document.getElementById("reco-next").onclick = () => { state.recoDir = "next"; state.recoIdx = idx + 1; renderRecos(); };

@@ -368,7 +368,7 @@
 
   /* recommendations carousel */
   .recos { margin-bottom: 14px; }
-  .recos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .recos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   @media (max-width: 900px) { .recos-grid { grid-template-columns: 1fr; } }
   .reco-nav-row {
     display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
@@ -415,41 +415,36 @@
   .mchip .d { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .mchip b { font-variant-numeric: tabular-nums; }
 
-  /* heatmap (GitHub 잔디) — 셀 크기는 JS가 컨테이너 너비 측정해 박는다 */
-  .heatmap-wrap { padding: 4px 0 2px; width: 100%; box-sizing: border-box; overflow: hidden; -webkit-overflow-scrolling: touch; }
-  .heatmap-wrap.scroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
-  .heatmap {
-    display: grid;
-    grid-auto-flow: column;
-    gap: 2px;
-    width: 100%;
-    box-sizing: border-box;
+  /* 월별 산행 차트 — 멤버별 누적 막대 */
+  .mchart-sum { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+  .mchart-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mchart { position: relative; padding-left: 22px; }            /* 왼쪽: 눈금 숫자 자리 */
+  .mgrid { position: absolute; left: 0; right: 0; top: 18px; height: var(--plot-h); pointer-events: none; } /* 18px = 막대 위 합계 숫자 자리 */
+  .mgrid span { position: absolute; left: 22px; right: 0; border-top: 1px solid var(--line); }
+  .mgrid span:last-child { border-top-color: #c9d2cb; }          /* 기준선은 조금 진하게 */
+  .mgrid i { position: absolute; left: -22px; top: -7px; width: 16px; text-align: right;
+             font-size: 10px; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mcols { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); }
+  .mcol { display: flex; flex-direction: column; align-items: center; cursor: default;
+          border-radius: 6px; outline: none; }
+  .mcol:hover, .mcol:focus-visible { background: rgba(47,106,72,.06); }
+  .mcol:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+  .mtotal { height: 16px; line-height: 16px; text-align: center; flex-shrink: 0;
+            font-size: 11px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mbar { height: calc(var(--plot-h) + 18px); width: 100%; max-width: 24px;   /* +18px: 합계 숫자 자리 */
+          display: flex; flex-direction: column-reverse; gap: 2px; }  /* 첫 멤버가 맨 아래, 합계는 막대 바로 위 */
+  .mseg { display: block; width: 100%; flex-shrink: 0; min-height: 3px; }
+  .mseg.top { border-radius: 4px 4px 0 0; }                  /* 맨 위만 둥글게, 바닥은 각지게 */
+  .mlabel { font-size: 11px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .mlabel small { font-size: 9px; }
+  .mcol.peak .mlabel { color: var(--ink); font-weight: 700; }
+  .mcol.future .mlabel { opacity: .45; }
+  @media (max-width: 600px) {
+    .mlabel small { display: none; }                              /* 좁으면 "월" 생략 */
+    .mtotal { font-size: 10px; }
   }
-  .hcell {
-    border-radius: 2px; background: #eff2ef;
-    cursor: default;
-  }
-  .hcell.l1 { background: #c6e0d0; }
-  .hcell.l2 { background: #8fc7a8; }
-  .hcell.l3 { background: #5fad81; }
-  .hcell.l4 { background: #2f6a48; }
-  .hcell.empty { background: transparent; }
-  .month-row {
-    display: grid;
-    gap: 2px;
-    margin-bottom: 4px;
-    color: var(--muted); font-size: 10px;
-    width: 100%;
-  }
-  .month-row span { grid-row: 1; white-space: nowrap; }
-  .scale {
-    display: inline-flex; align-items: center; gap: 4px;
-    color: var(--muted); font-size: 11px; margin-top: 8px;
-  }
-  .scale .swatch { display: inline-flex; gap: 2px; }
-  .scale .swatch span { width: 12px; height: 12px; border-radius: 2px; }
 
-  /* heatmap 커스텀 툴팁 (셀이 너무 작아 native title 안 떠서 직접 만듬) */
+  /* 차트 툴팁 */
   .htooltip {
     position: fixed; pointer-events: none; z-index: 1000;
     background: #1f2a25; color: white;
@@ -460,7 +455,6 @@
     display: none;
   }
   .htooltip.show { display: block; }
-  .hcell:hover { outline: 1px solid #1f2a25; outline-offset: 1px; }
 
   /* 대시보드 우측 미니 카드들 */
   .dash-mini {
@@ -511,13 +505,10 @@
   .feed .together-mtns .who { margin-right: 1px; }
   .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
 
-  /* 모바일에서 히트맵 + 최근 인증 깨짐 방지 */
+  /* 모바일에서 대시보드 + 최근 인증 깨짐 방지 */
   @media (max-width: 600px) {
     .dash { padding: 12px; }
     .dash-mini { margin-left: 0; width: 100%; }
-    /* 히트맵: 셀 최소 크기 보장 위해 가로 스크롤. JS 가 .scroll 클래스 토글 */
-    .heatmap-wrap.scroll .heatmap,
-    .heatmap-wrap.scroll .month-row { width: max-content; }
 
     /* 최근 인증: 컴팩트하게 */
     .feed { font-size: 12px; }

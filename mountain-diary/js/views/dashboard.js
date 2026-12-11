@@ -1,6 +1,6 @@
-// 현황 탭: 인증 활동 히트맵, 최근 인증, 다가오는 일정
+// 현황 탭: 월별 산행 차트, 최근 인증, 다가오는 일정
 import { climbedRow, state, userColor, wishRow } from "../state.js";
-import { escapeAttr, escapeHtml, ymd } from "../utils.js";
+import { escapeAttr, escapeHtml } from "../utils.js";
 
 export function renderDashboard() {
   const dated = [];
@@ -38,99 +38,57 @@ export function renderDashboard() {
     return `<span class="mchip"><span class="d" style="background:${userColor(i)}"></span>${escapeHtml(u.user_name)} <b>${cnt}</b></span>`;
   }).join("");
 
-  // 히트맵 데이터
-  const dayMap = new Map();
+  // 월별 산행 — 멤버별 누적 막대 (주말 산행이라 날짜 잔디보다 월 단위가 의미 있음)
+  const PLOT_H = 140;                                   // 막대 영역 높이(px)
+  const byMonth = Array.from({ length: 12 }, () => new Map()); // 월 → (user_id → 인증들)
   inYear.forEach(c => {
-    const k = c.climbed_at;
-    if (!dayMap.has(k)) dayMap.set(k, []);
-    dayMap.get(k).push(c);
+    const mm = byMonth[c.month - 1];
+    if (!mm.has(c.user_id)) mm.set(c.user_id, []);
+    mm.get(c.user_id).push(c);
   });
+  const monthTotals = byMonth.map(mm => [...mm.values()].reduce((a, l) => a + l.length, 0));
+  const peak = Math.max(0, ...monthTotals);
+  const axisMax = peak <= 4 ? 4 : Math.ceil(peak / 4) * 4;  // 눈금이 정수로 떨어지게
+  const hikeDays = new Set(inYear.map(c => c.climbed_at)).size;
+  const isThisYear = sel === today.getFullYear();
+  const mtnName = id => { const m = state.mountains.find(mm => mm.mountain_id === id); return m ? m.mountain_name : "?"; };
 
-  // 그리드: Jan 1 이전 일요일부터 Dec 31 이후 토요일까지
-  const yStart = new Date(sel, 0, 1);
-  const yEnd = new Date(sel, 11, 31);
-  const gStart = new Date(yStart);
-  gStart.setDate(yStart.getDate() - yStart.getDay()); // 직전 일요일
-  const gEnd = new Date(yEnd);
-  gEnd.setDate(yEnd.getDate() + (6 - yEnd.getDay())); // 다음 토요일
+  const monthCols = byMonth.map((mm, mi) => {
+    const t = monthTotals[mi];
+    const future = isThisYear && mi > today.getMonth();
+    // 색은 멤버를 따라감: 항상 같은 멤버 순서로 아래에서 위로 쌓음
+    const present = state.users.filter(u => mm.has(u.user_id));
+    const segs = present.map((u, k) => {
+      const n = mm.get(u.user_id).length;
+      const top = k === present.length - 1 ? " top" : "";
+      return `<span class="mseg${top}" style="height:${(n / axisMax * PLOT_H).toFixed(1)}px;background:${userColor(userIdx.get(u.user_id))}"></span>`;
+    }).join("");
+    const tip = t === 0
+      ? `${mi + 1}월\n${future ? "아직 오지 않은 달" : "산행 없음"}`
+      : `${mi + 1}월 · ${t}건\n` + present.map(u =>
+          `· ${u.user_name} ${mm.get(u.user_id).length}건: ${mm.get(u.user_id).map(c => mtnName(c.mountain_id)).join(", ")}`).join("\n");
+    return `<div class="mcol${future ? " future" : ""}${t === peak && peak > 0 ? " peak" : ""}" tabindex="0"
+        data-tip="${escapeAttr(tip).replace(/\n/g, "&#10;")}" aria-label="${escapeAttr(tip.replace(/\n/g, ", "))}">
+      <div class="mbar">${segs}<span class="mtotal">${t || ""}</span></div>
+      <span class="mlabel">${mi + 1}<small>월</small></span>
+    </div>`;
+  }).join("");
 
-  // 셀 생성 — 배열에 모아두고 나중에 분할/단일 모드 선택
-  const cellsArr = [];
-  const monthCols = []; // {month, col}
-  let col = 0;
-  let prevMonth = -1;
-  for (let d = new Date(gStart); d <= gEnd; d.setDate(d.getDate()+1)) {
-    const inRange = d >= yStart && d <= yEnd;
-    const k = ymd(d);
-    const list = inRange ? (dayMap.get(k) || []) : [];
-    const cnt = list.length;
-    let cls = "hcell";
-    if (!inRange) cls += " empty";
-    else if (cnt === 0) cls += "";
-    else if (cnt === 1) cls += " l1";
-    else if (cnt === 2) cls += " l2";
-    else if (cnt <= 4) cls += " l3";
-    else cls += " l4";
+  const peakMonths = monthTotals.map((t, i) => t === peak && peak > 0 ? `${i + 1}월` : null).filter(Boolean);
+  const summary = total === 0
+    ? `${sel}년에는 아직 인증이 없어요`
+    : `산행한 날 <b>${hikeDays}</b>일 · 가장 많이 간 달 <b>${peakMonths.join(", ")}</b> (${peak}건)`;
 
-    let title = "";
-    if (inRange) {
-      if (cnt === 0) title = `${k}\n인증 없음`;
-      else {
-        const lines = list.map(c => {
-          const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
-          const u = userById.get(c.user_id);
-          return `· ${u ? u.user_name : '?'} → ${m ? m.mountain_name : '?'}`;
-        });
-        title = `${k}\n${lines.join("\n")}`;
-      }
-    }
-    const tipAttr = escapeAttr(title).replace(/\n/g, "&#10;");
-    cellsArr.push(`<div class="${cls}" data-tip="${tipAttr}"></div>`);
-
-    if (d.getDay() === 0 && d > gStart) col++;
-    if (inRange && d.getMonth() !== prevMonth) {
-      monthCols.push({ month: d.getMonth()+1, col });
-      prevMonth = d.getMonth();
-    }
-  }
-
-  // 모바일이면 1~6월 / 7~12월 두 줄로 분할
-  const totalCols = col + 1;
-  const isSplit = window.innerWidth < 600;
-  state.heatmapMobile = isSplit;
-
-  let heatmapBlock;
-  if (isSplit) {
-    // Jul 1 이 속한 주의 일요일 기준으로 분할
-    const julyFirst = new Date(sel, 6, 1);
-    const splitSun = new Date(julyFirst);
-    splitSun.setDate(julyFirst.getDate() - julyFirst.getDay());
-    const splitIdx = Math.round((splitSun - gStart) / 86400000); // 셀 인덱스
-    const splitCol = splitIdx / 7; // 정확히 7의 배수
-
-    const cells1 = cellsArr.slice(0, splitIdx).join("");
-    const cells2 = cellsArr.slice(splitIdx).join("");
-    const cols1 = splitCol;
-    const cols2 = totalCols - splitCol;
-
-    const labels1 = monthCols.filter(o => o.col < splitCol)
-      .map(o => `<span style="grid-column:${o.col + 1}">${o.month}월</span>`).join("");
-    const labels2 = monthCols.filter(o => o.col >= splitCol)
-      .map(o => `<span style="grid-column:${o.col - splitCol + 1}">${o.month}월</span>`).join("");
-
-    heatmapBlock = `
-      <div class="month-row" id="heatmap-months">${labels1}</div>
-      <div class="heatmap" id="heatmap-grid" data-cols="${cols1}">${cells1}</div>
-      <div class="month-row" id="heatmap-months-2" style="margin-top:10px">${labels2}</div>
-      <div class="heatmap" id="heatmap-grid-2" data-cols="${cols2}">${cells2}</div>
-    `;
-  } else {
-    const monthLabels = monthCols.map(o => `<span style="grid-column:${o.col + 1}">${o.month}월</span>`).join("");
-    heatmapBlock = `
-      <div class="month-row" id="heatmap-months">${monthLabels}</div>
-      <div class="heatmap" id="heatmap-grid" data-cols="${totalCols}">${cellsArr.join("")}</div>
-    `;
-  }
+  const chartBlock = `
+    <div class="mchart-sum">${summary}</div>
+    <div class="mchart" style="--plot-h:${PLOT_H}px">
+      <div class="mgrid" aria-hidden="true">
+        <span style="bottom:${PLOT_H}px"><i>${axisMax}</i></span>
+        <span style="bottom:${PLOT_H / 2}px"><i>${axisMax / 2}</i></span>
+        <span style="bottom:0"><i>0</i></span>
+      </div>
+      <div class="mcols">${monthCols}</div>
+    </div>`;
 
   // 이번 달 현황
   const thisMonth = today.getMonth() + 1;
@@ -237,20 +195,7 @@ export function renderDashboard() {
           <div class="total">${total}<small> 건 (${sel}년)</small></div>
         </div>
         <div class="chips">${chips || '<span class="empty">멤버 없음</span>'}</div>
-        <div class="heatmap-wrap">
-          ${heatmapBlock}
-        </div>
-        <div class="scale">
-          적게
-          <span class="swatch">
-            <span style="background:#eff2ef"></span>
-            <span style="background:#c6e0d0"></span>
-            <span style="background:#8fc7a8"></span>
-            <span style="background:#5fad81"></span>
-            <span style="background:#2f6a48"></span>
-          </span>
-          많이 · 셀 hover 시 상세
-        </div>
+        ${chartBlock}
       </div>
       <div>
         <div class="sub" style="font-weight:600;color:var(--ink);margin-bottom:6px">🕒 최근 인증</div>
@@ -267,95 +212,49 @@ export function renderDashboard() {
     });
   });
 
-  // 히트맵 셀 크기 정확하게 박기 (CSS aspect-ratio 가 grid stretch 와 충돌하는 문제 회피)
-  fitHeatmap();
-  attachHeatmapTooltip();
+  attachChartTooltip();
 }
 
-// 커스텀 툴팁 (셀 hover 시 날짜+멤버+산 표시)
-export function getHeatmapTooltip() {
+// 월별 막대 툴팁 (hover / 키보드 포커스 / 모바일 탭)
+function getTooltip() {
   let tt = document.getElementById("__htip");
   if (!tt) {
     tt = document.createElement("div");
     tt.id = "__htip";
     tt.className = "htooltip";
+    tt.setAttribute("role", "tooltip");
     document.body.appendChild(tt);
   }
   return tt;
 }
-export function attachHeatmapTooltip() {
-  const tt = getHeatmapTooltip();
-  document.querySelectorAll(".heatmap[data-cols]").forEach(grid => {
-    grid.addEventListener("mousemove", e => {
-      const cell = e.target.closest(".hcell");
-      if (!cell || !cell.dataset.tip) { tt.classList.remove("show"); return; }
-      tt.textContent = cell.dataset.tip;
-      tt.classList.add("show");
-      const tw = tt.offsetWidth, th = tt.offsetHeight;
-      let x = e.clientX + 12;
-      let y = e.clientY + 12;
-      if (x + tw > window.innerWidth - 8) x = e.clientX - tw - 12;
-      if (y + th > window.innerHeight - 8) y = e.clientY - th - 12;
-      tt.style.left = x + "px";
-      tt.style.top = y + "px";
-    });
-    grid.addEventListener("mouseleave", () => {
-      tt.classList.remove("show");
-    });
-    // 모바일 터치 — 탭한 셀 정보 잠깐 표시
-    grid.addEventListener("touchstart", e => {
-      const cell = e.target.closest(".hcell");
-      if (!cell || !cell.dataset.tip) return;
-      tt.textContent = cell.dataset.tip;
-      tt.classList.add("show");
-      const r = cell.getBoundingClientRect();
-      const tw = tt.offsetWidth, th = tt.offsetHeight;
-      let x = r.left + r.width/2 - tw/2;
-      let y = r.top - th - 8;
-      if (y < 8) y = r.bottom + 8;
-      if (x < 8) x = 8;
-      if (x + tw > window.innerWidth - 8) x = window.innerWidth - tw - 8;
-      tt.style.left = x + "px";
-      tt.style.top = y + "px";
-      clearTimeout(grid.__tipHide);
-      grid.__tipHide = setTimeout(() => tt.classList.remove("show"), 2200);
-    }, { passive: true });
-  });
+function showTipAt(col, tt) {
+  tt.textContent = col.dataset.tip;
+  tt.classList.add("show");
+  const r = col.getBoundingClientRect();
+  const tw = tt.offsetWidth, th = tt.offsetHeight;
+  let x = r.left + r.width / 2 - tw / 2;
+  let y = r.top - th - 8;
+  if (y < 8) y = r.bottom + 8;
+  x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+  tt.style.left = x + "px";
+  tt.style.top = y + "px";
 }
-
-export function fitHeatmap() {
-  const wrap = document.querySelector(".heatmap-wrap");
-  if (!wrap) return;
-  wrap.classList.remove("scroll");
-  const w = wrap.clientWidth;
-  if (w <= 0) return;
-
-  // 두 그리드(분할 모드) 모두 처리. 컨테이너에 정확히 맞춰서 절대 overflow 안 나게.
-  const grids = wrap.querySelectorAll(".heatmap[data-cols]");
-  grids.forEach(grid => {
-    const cols = +grid.dataset.cols || 53;
-    const gap = 2;
-    // floor 로 떨어진 잔여 픽셀(0~cols-1)은 컨테이너 우측에 자연스럽게 남김
-    let cell = Math.floor((w - (cols - 1) * gap) / cols);
-    if (cell < 3) cell = 3; // 극단적으로 좁은 뷰포트 방어
-    grid.style.gridTemplateColumns = `repeat(${cols}, ${cell}px)`;
-    grid.style.gridTemplateRows = `repeat(7, ${cell}px)`;
-    const months = grid.previousElementSibling;
-    if (months && months.classList.contains("month-row")) {
-      months.style.gridTemplateColumns = `repeat(${cols}, ${cell}px)`;
-    }
-  });
+function attachChartTooltip() {
+  const tt = getTooltip();
+  const host = document.querySelector("#dash .mcols");
+  if (!host) return;
+  host.addEventListener("mouseover", e => { const c = e.target.closest(".mcol"); if (c) showTipAt(c, tt); });
+  host.addEventListener("mouseleave", () => tt.classList.remove("show"));
+  host.addEventListener("focusin", e => { const c = e.target.closest(".mcol"); if (c) showTipAt(c, tt); });
+  host.addEventListener("focusout", () => tt.classList.remove("show"));
+  host.addEventListener("touchstart", e => {
+    const c = e.target.closest(".mcol");
+    if (!c) return;
+    showTipAt(c, tt);
+    clearTimeout(host.__tipHide);
+    host.__tipHide = setTimeout(() => tt.classList.remove("show"), 2600);
+  }, { passive: true });
 }
-
-// 창 리사이즈/오리엔테이션 변경 시 다시 맞춤. 600px 경계 넘으면 분할/단일 재구성
-window.addEventListener("resize", () => {
-  if (window.__hmTimer) clearTimeout(window.__hmTimer);
-  window.__hmTimer = setTimeout(() => {
-    const isSplit = window.innerWidth < 600;
-    if (isSplit !== state.heatmapMobile) renderDashboard();
-    else fitHeatmap();
-  }, 100);
-});
 
 export function renderUpcomingHome() {
   const el = document.getElementById("upcoming-home");
