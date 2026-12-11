@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <rect x="0" y="0" width="64" height="64" rx="14" fill="#2f6a48"/>
-<polygon points="17,34 20,26 25,32" fill="#f3cf7f"/>
-<polygon points="24,31 28,22 32,30" fill="#f3cf7f"/>
-<polygon points="31,30 35,23 38,31" fill="#f3cf7f"/>
-<polygon points="19,35 4,49 8,50 24,46" fill="#a8e6a1"/>
+<polygon points="18.18,32.92 20.23,27.58 23.47,31.53" fill="#f3cf7f" stroke="#f3cf7f" stroke-width="3.2" stroke-linejoin="round"/>
+<polygon points="25.23,29.98 28.00,23.60 30.62,29.19" fill="#f3cf7f" stroke="#f3cf7f" stroke-width="3.2" stroke-linejoin="round"/>
+<polygon points="32.40,29.23 34.89,24.60 36.81,29.93" fill="#f3cf7f" stroke="#f3cf7f" stroke-width="3.2" stroke-linejoin="round"/>
+<polygon points="18.26,36.42 5.48,48.39 9.21,48.95 22.41,45.84" fill="#a8e6a1" stroke="#a8e6a1" stroke-width="3.2" stroke-linejoin="round"/>
 <rect x="33" y="44" width="7" height="13" rx="3.5" fill="#7fcf86"/>
 <rect x="21" y="44" width="7" height="13" rx="3.5" fill="#a8e6a1"/>
 <ellipse cx="30" cy="40" rx="15" ry="10.5" fill="#a8e6a1"/>
