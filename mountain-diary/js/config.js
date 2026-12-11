@@ -3,4 +3,6 @@
 export const SUPABASE_URL = "https://toelsfsukrjhndypyvgv.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_U6KBnGyta7UEvCAOqNZqQg_Yqypr5Ds";
 
-export const COLORS = ["#0ea5e9","#ec4899","#8b5cf6","#f59e0b","#10b981","#ef4444","#6366f1","#14b8a6","#a855f7","#f97316"];
+// 멤버 색: 원색보다 부드럽고 파스텔보다 진한 중간 톤. 배경으로 쓰는 이름표 글씨는 흰색(--member-ink, style.css)
+// 순서 = 하늘·분홍·보라·노랑·민트·코랄·남색·청록·라일락·복숭아
+export const COLORS = ["#4b9ad4","#e2719f","#8d74d4","#e0a23c","#46ad81","#e06b6b","#6f7cd2","#3fa69a","#aa72cb","#e3864c"];

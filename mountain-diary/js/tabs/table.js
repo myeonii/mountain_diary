@@ -32,19 +32,7 @@ export function renderTable() {
     regions.map(r => `<option value="${escapeAttr(r)}">${escapeHtml(r)} (${regionCount.get(r)})</option>`).join("");
   sel.value = state.filters.region;
 
-  // 멤버 필터: "지은이 안 간 산 / 간 산"을 한 칸에서 고름 (값 = "uid:not" | "uid:went")
-  const ms = document.getElementById("f-member");
-  ms.innerHTML = '<option value="">전체 멤버</option>' + state.users.map(u => {
-    const n = escapeHtml(u.user_name);
-    return `<optgroup label="${escapeAttr(u.user_name)}">
-      <option value="${u.user_id}:not">${n} — 안 간 산</option>
-      <option value="${u.user_id}:went">${n} — 간 산</option>
-    </optgroup>`;
-  }).join("");
-  ms.value = state.filters.member ? `${state.filters.member}:${state.filters.memberState}` : "";
-  if (ms.selectedIndex < 0) { ms.value = ""; state.filters.member = ""; } // 없는 멤버면 해제
-
-  document.getElementById("f-status").value = state.filters.status;
+  renderFilterChips();
   syncFilterUi();
 
   // rows (테이블 + 카드 동시 빌드)
@@ -91,7 +79,7 @@ export function renderTable() {
       if (!state.edit) cls += " locked";
       let style = "";
       if (on) style = `style="background:${userColor(i)};border-color:${userColor(i)}"`;
-      else if (wishing) style = `style="border-color:${userColor(i)};color:${userColor(i)}"`;
+      else if (wishing) style = `style="border-color:${userColor(i)}"`;  // 파스텔이라 글씨는 기본색
       return `<button class="${cls}" data-mid="${m.mountain_id}" data-uid="${u.user_id}" ${style}>${on ? "✓ " : ""}${escapeHtml(u.user_name)}</button>`;
     }).join("");
 
@@ -100,16 +88,17 @@ export function renderTable() {
     else if (cnt === 0) cardSum = `<span class="none-done">0/${state.users.length}</span>`;
     else cardSum = `${cnt}/${state.users.length}`;
 
-    cardsHtml += `<div class="m-card">
+    // 모바일 목록 행: 1줄 [번호 산이름 지역·높이·인증지 … 인원] / 2줄 [멤버 칩]
+    const meta = [m.region, m.height ? m.height.toLocaleString() + "m" : "", m.spot].filter(Boolean).join("·");
+    cardsHtml += `<div class="m-card${cnt === state.users.length && cnt > 0 ? " done" : ""}">
       <div class="head">
-        <span class="num">#${m.mountain_id}</span>
-        <span class="name">${escapeHtml(m.mountain_name)}${m.spot ? `<small>${escapeHtml(m.spot)}</small>` : ""}</span>
-        <span class="tag">${escapeHtml(m.region || "")}</span>
+        <span class="num">${m.mountain_id}</span>
+        <span class="name">${escapeHtml(m.mountain_name)}</span>
+        <span class="meta">${escapeHtml(meta)}</span>
         <span class="sum">${cardSum}</span>
       </div>
-      ${m.height ? `<div class="meta">${m.height.toLocaleString()}m${m.address ? " · " + escapeHtml(m.address) : ""}</div>` : (m.address ? `<div class="meta">${escapeHtml(m.address)}</div>` : "")}
       <div class="chips">${chips}</div>
-      ${m.note ? `<div class="note">⚠ ${escapeHtml(m.note)}</div>` : ""}
+      ${m.note ? `<div class="note" title="${escapeAttr(m.note)}">⚠ ${escapeHtml(m.note)}</div>` : ""}
     </div>`;
 
     shown++;
@@ -136,16 +125,18 @@ export function passFilter(m) {
   const sum = ids.length;
   const total = state.users.length;
   if (f.region && m.region !== f.region) return false;
-  if (f.status === "all" && (total === 0 || sum !== total)) return false;
-  if (f.status === "none" && sum !== 0) return false;
-  if (f.status === "one" && sum !== 1) return false;
-  if (f.status === "catchup" && (total < 2 || sum !== total - 1)) return false;
-  if (f.status === "open" && (total > 0 && sum === total)) return false;
   if (f.member !== "") {
-    const uid = +f.member;
-    const went = ids.includes(uid);
+    // 멤버를 고르면: 그 멤버가 간 산 / 안 간 산
+    const went = ids.includes(+f.member);
     if (f.memberState === "not" && went) return false;
     if (f.memberState === "went" && !went) return false;
+  } else {
+    // 전체면: 팀 기준
+    if (f.status === "all" && (total === 0 || sum !== total)) return false;
+    if (f.status === "none" && sum !== 0) return false;
+    if (f.status === "one" && sum !== 1) return false;
+    if (f.status === "catchup" && (total < 2 || sum !== total - 1)) return false;
+    if (f.status === "open" && (total > 0 && sum === total)) return false;
   }
   if (f.search) {
     const q = f.search.toLowerCase();
@@ -192,25 +183,50 @@ export async function onToggleCheck(e) {
   }
 }
 
+// 필터 1단계(누구) / 2단계(어떤 산) 칩
+const TEAM_WHAT = [["", "전체"], ["all", "♥ 다 같이 간 산"], ["open", "아직 다 같이는 못 간 산"], ["catchup", "한 명만 빠진 산"], ["one", "한 명만 간 산"], ["none", "아무도 안 간 산"]];
+const MEMBER_WHAT = [["", "전체"], ["went", "간 산"], ["not", "안 간 산"]];
+function chip(key, label, on, style = "") {
+  return `<button type="button" class="fchip${on ? " on" : ""}" data-k="${escapeAttr(key)}" aria-pressed="${on}"${style}>${label}</button>`;
+}
+function renderFilterChips() {
+  const f = state.filters;
+  if (f.member && !state.users.some(u => String(u.user_id) === String(f.member))) f.member = ""; // 없는 멤버면 해제
+  document.getElementById("f-who").innerHTML = chip("", "전체", f.member === "")
+    + state.users.map((u, i) => chip(String(u.user_id),
+        `<i class="fdot" style="background:${userColor(i)}"></i>${escapeHtml(u.user_name)}`, String(f.member) === String(u.user_id))).join("");
+  const opts = f.member === "" ? TEAM_WHAT : MEMBER_WHAT;
+  const cur = f.member === "" ? f.status : f.memberState;
+  document.getElementById("f-what").innerHTML = opts.map(([k, label]) => chip(k, label, cur === k)).join("");
+}
+
 // 적용 중인 필터 강조 + 초기화 버튼 표시
 function syncFilterUi() {
   const f = state.filters;
-  const on = { "f-region": !!f.region, "f-status": !!f.status, "f-member": !!f.member, "f-search": !!f.search.trim() };
+  const on = { "f-region": !!f.region, "f-search": !!f.search.trim() };
   Object.entries(on).forEach(([id, active]) => document.getElementById(id).classList.toggle("active", active));
-  document.getElementById("f-reset").hidden = !Object.values(on).some(Boolean);
+  const any = Object.values(on).some(Boolean) || !!f.member || (f.member === "" && !!f.status);
+  document.getElementById("f-reset").hidden = !any;
 }
 
 document.getElementById("f-region").addEventListener("change", e => { state.filters.region = e.target.value; renderTable(); });
-document.getElementById("f-status").addEventListener("change", e => { state.filters.status = e.target.value; renderTable(); });
-document.getElementById("f-member").addEventListener("change", e => {
-  const [uid = "", mode = "not"] = e.target.value.split(":");
-  state.filters.member = uid;
-  state.filters.memberState = mode;
+document.getElementById("f-who").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b) return;
+  // 누구를 바꾸면 2단계는 "전체"로
+  Object.assign(state.filters, { member: b.dataset.k, memberState: "", status: "" });
+  renderTable();
+});
+document.getElementById("f-what").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b) return;
+  if (state.filters.member === "") state.filters.status = b.dataset.k;
+  else state.filters.memberState = b.dataset.k;
   renderTable();
 });
 document.getElementById("f-search").addEventListener("input", e => { state.filters.search = e.target.value.trim(); renderTable(); });
 document.getElementById("f-reset").addEventListener("click", () => {
-  Object.assign(state.filters, { region: "", status: "", member: "", memberState: "not", search: "" });
+  Object.assign(state.filters, { region: "", status: "", member: "", memberState: "", search: "" });
   document.getElementById("f-search").value = "";
   renderTable();
 });

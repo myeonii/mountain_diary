@@ -7,7 +7,8 @@ import { renderWishTab } from "./tabs/wish.js";
 import { hideBanner, setBanner, showLoadError } from "./ui.js";
 import { renderDashboard, renderUpcomingHome } from "./views/dashboard.js";
 import { renderMap } from "./views/map.js";
-import { renderMembers, renderStats } from "./views/members.js";
+import { renderMembers } from "./views/members.js";
+import { openReceipt } from "./views/receipt.js";
 import { renderRecos } from "./views/recos.js";
 
 // ============================================================================
@@ -17,9 +18,7 @@ let loading = false;
 async function loadAll() {
   if (loading) return;
   loading = true;
-  const refreshBtn = document.getElementById("btn-refresh");
-  refreshBtn.disabled = true; refreshBtn.textContent = "↻ 불러오는 중…";
-  // 이미 화면에 데이터가 있으면(새로고침) 배너 대신 버튼 상태로만 표시
+  // 처음 불러올 때만 "불러오는 중" 배너 (오류 후 다시 시도 땐 화면 유지)
   if (state.mountains.length === 0) setBanner("info", "⛰️ 데이터를 불러오는 중이에요…");
   try {
     const [mountains, users, checks] = await Promise.all([Q.mountains(), Q.users(), Q.checks()]);
@@ -31,10 +30,10 @@ async function loadAll() {
     // 비어있는 케이스 처리
     if (mountains.length === 0) {
       setBanner("info",
-        "⚠️ mountain 테이블이 비어있어요. 시트 데이터로 100산을 한 번에 넣어드릴까요? '멤버/관리' 버튼 → '100산 시드 채우기'.");
+        "⚠️ mountain 테이블이 비어있어요. 관리자에게 100산 데이터를 넣어 달라고 해주세요.");
     } else if (users.length === 0) {
       setBanner("info",
-        "👋 user 테이블이 비어있어요. '멤버/관리' 버튼에서 멤버를 추가하세요.");
+        "👋 user 테이블이 비어있어요. 관리자에게 멤버 추가를 부탁해주세요.");
     } else {
       hideBanner();
     }
@@ -43,13 +42,11 @@ async function loadAll() {
     showLoadError(e, loadAll);
   } finally {
     loading = false;
-    refreshBtn.disabled = false; refreshBtn.textContent = "↻ 새로고침";
   }
 }
 
 function renderAll() {
   renderMembers();
-  renderStats();
   renderRecos();
   renderUpcomingHome();
   renderDashboard();
@@ -80,7 +77,31 @@ document.getElementById("tabs").addEventListener("click", e => {
   if (b) switchTab(b.dataset.tab);
 });
 
-document.getElementById("btn-refresh").addEventListener("click", loadAll);
+// 기록 탭 안의 인증 / 위시 전환 — 마지막 선택을 브라우저에 기억
+const LS_LOGSUB = "bac100_logSub";
+function switchSub(sub) {
+  state.logSub = sub;
+  localStorage.setItem(LS_LOGSUB, sub);
+  document.querySelectorAll(".subseg button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
+  document.getElementById("sub-check").style.display = sub === "check" ? "" : "none";
+  document.getElementById("sub-wish").style.display = sub === "wish" ? "" : "none";
+}
+document.querySelector(".subseg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-sub]");
+  if (b) switchSub(b.dataset.sub);
+});
+switchSub(localStorage.getItem(LS_LOGSUB) === "wish" ? "wish" : "check");
+
+// 연말정산 알림은 11월 ~ 1월에만. 1월엔 지난해 영수증
+const receiptBtn = document.getElementById("btn-receipt");
+const nowDate = new Date();
+const rcptMonth = nowDate.getMonth();          // 0 = 1월, 10 = 11월, 11 = 12월
+const rcptYear = rcptMonth === 0 ? nowDate.getFullYear() - 1 : nowDate.getFullYear();
+receiptBtn.addEventListener("click", () => openReceipt(String(rcptYear)));
+if (rcptMonth === 10 || rcptMonth === 11 || rcptMonth === 0) {
+  document.getElementById("rcpt-banner-year").textContent = `${rcptYear}년`;
+  receiptBtn.hidden = false;
+}
 
 setRenderer(renderAll);
 window.__app = { state, renderAll }; // 콘솔 디버깅용

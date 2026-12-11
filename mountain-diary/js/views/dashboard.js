@@ -34,15 +34,20 @@ export function renderDashboard() {
   const memberCounts = new Map();
   inYear.forEach(c => memberCounts.set(c.user_id, (memberCounts.get(c.user_id) || 0) + 1));
 
+  // 멤버 칩 = 차트 필터: 누르면 그 멤버만, 다시 누르면 전체
+  if (state.chartUser != null && !userById.has(state.chartUser)) state.chartUser = null;
+  const chartUser = state.chartUser ?? null;
   const chips = state.users.map((u, i) => {
     const cnt = memberCounts.get(u.user_id) || 0;
-    return `<span class="mchip"><span class="d" style="background:${userColor(i)}"></span>${escapeHtml(u.user_name)} <b>${cnt}</b></span>`;
+    const cls = chartUser === null ? "" : chartUser === u.user_id ? " on" : " off";
+    return `<button type="button" class="mchip${cls}" data-uid="${u.user_id}" aria-pressed="${chartUser === u.user_id}"><span class="d" style="background:${userColor(i)}"></span>${escapeHtml(u.user_name)} <b>${cnt}</b></button>`;
   }).join("");
+  const chartSet = chartUser === null ? inYear : inYear.filter(c => c.user_id === chartUser);
 
   // 월별 산행 — 멤버별 누적 막대 (주말 산행이라 날짜 잔디보다 월 단위가 의미 있음)
   const PLOT_H = 140;                                   // 막대 영역 높이(px)
   const byMonth = Array.from({ length: 12 }, () => new Map()); // 월 → (user_id → 인증들)
-  inYear.forEach(c => {
+  chartSet.forEach(c => {
     const mm = byMonth[c.month - 1];
     if (!mm.has(c.user_id)) mm.set(c.user_id, []);
     mm.get(c.user_id).push(c);
@@ -50,7 +55,7 @@ export function renderDashboard() {
   const monthTotals = byMonth.map(mm => [...mm.values()].reduce((a, l) => a + l.length, 0));
   const peak = Math.max(0, ...monthTotals);
   const axisMax = peak <= 4 ? 4 : Math.ceil(peak / 4) * 4;  // 눈금이 정수로 떨어지게
-  const hikeDays = new Set(inYear.map(c => c.climbed_at)).size;
+  const hikeDays = new Set(chartSet.map(c => c.climbed_at)).size;
   const isThisYear = sel === today.getFullYear();
   const mtnName = id => { const m = state.mountains.find(mm => mm.mountain_id === id); return m ? m.mountain_name : "?"; };
 
@@ -76,9 +81,10 @@ export function renderDashboard() {
   }).join("");
 
   const peakMonths = monthTotals.map((t, i) => t === peak && peak > 0 ? `${i + 1}월` : null).filter(Boolean);
-  const summary = total === 0
-    ? `${sel}년에는 아직 인증이 없어요`
-    : `산행한 날 <b>${hikeDays}</b>일 · 가장 많이 간 달 <b>${peakMonths.join(", ")}</b> (${peak}건)`;
+  const who = chartUser === null ? "" : `<b>${escapeHtml(userById.get(chartUser).user_name)}</b> · `;
+  const summary = chartSet.length === 0
+    ? `${who}${sel}년에는 아직 인증이 없어요`
+    : who + `산행한 날 <b>${hikeDays}</b>일 · 가장 많이 간 달 <b>${peakMonths.join(", ")}</b> (${peak}건)`;
 
   const chartBlock = `
     <div class="mchart-sum">${summary}</div>
@@ -106,7 +112,8 @@ export function renderDashboard() {
     ${topMonthUser ? `<span class="dm-sep">·</span><span class="dm-sub">🏃 ${escapeHtml(topMonthUser.user_name)} ${topMonthEntry[1]}건 최다</span>` : `<span class="dm-sep">·</span><span class="dm-sub">아직 기록 없음</span>`}
   </div>`;
 
-  // 최근 인증 피드 — 같은 날짜 묶기, 최근 30건
+  // 최근 인증 피드 — 같은 날짜 묶기, 최근 30건. 처음엔 5줄, 더보기 누르면 나머지 (스크롤)
+  const FEED_SHOW = 5;
   const recent = dated.slice().sort((a,b) => b.dt - a.dt).slice(0, 30);
   const dateOrder = [];
   const dateGroups = new Map();
@@ -116,7 +123,8 @@ export function renderDashboard() {
   });
   const feedHtml = dateOrder.length === 0
     ? '<div class="empty">아직 등록된 인증이 없어요.</div>'
-    : dateOrder.map(date => {
+    : dateOrder.map((date, idx) => {
+      const extra = idx >= FEED_SHOW ? " extra" : "";
       const entries = dateGroups.get(date);
       const distinctUsers = new Set(entries.map(c => c.user_id));
       const isTogether = distinctUsers.size > 1; // 실제 여러 명인 경우만 함께
@@ -130,7 +138,7 @@ export function renderDashboard() {
           const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
           return m ? escapeHtml(m.mountain_name) : "?";
         }).join('<span class="feed-dot">·</span>');
-        return `<div class="row">
+        return `<div class="row${extra}">
           <div class="date">${date}</div>
           <div class="mtn"><span class="mtn-names">${mtns}</span><span class="who" style="background:${userColor(i)}">${u ? escapeHtml(u.user_name) : "?"}</span></div>
         </div>`;
@@ -156,7 +164,7 @@ export function renderDashboard() {
       const pills = Array.from(sigMap.values())
         .map(({ names, badges }) => `<span class="mtn-names">${names.join('<span class="feed-dot">·</span>')}</span>${badges.join("")}`)
         .join('<span class="feed-dot">·</span>');
-      return `<div class="row row-together">
+      return `<div class="row row-together${extra}">
         <div class="date">${date}</div>
         <div class="mtn together-mtns">${pills}</div>
       </div>`;
@@ -193,17 +201,27 @@ export function renderDashboard() {
     <div class="dash-grid">
       <div>
         <div class="bigstat">
-          <div class="total">${total}<small> 건 (${sel}년)</small></div>
+          <div class="total">${total}<small>건<span class="total-y"> (${sel}년)</span></small></div>
+          <div class="chips">${chips || '<span class="empty">멤버 없음</span>'}</div>
         </div>
-        <div class="chips">${chips || '<span class="empty">멤버 없음</span>'}</div>
         ${chartBlock}
       </div>
       <div>
         <div class="sub" style="font-weight:600;color:var(--ink);margin-bottom:6px">🕒 최근 인증</div>
-        <div class="feed feed-scroll">${feedHtml}</div>
+        <div class="feed" id="feed">${feedHtml}</div>
+        ${dateOrder.length > FEED_SHOW ? `<button class="feed-more" id="feed-more">+ 더보기</button>` : ""}
       </div>
     </div>
   `;
+
+  // 멤버 칩 → 차트 필터
+  document.querySelectorAll("#dash .mchip[data-uid]").forEach(b => {
+    b.addEventListener("click", () => {
+      const uid = +b.dataset.uid;
+      state.chartUser = state.chartUser === uid ? null : uid;
+      renderDashboard();
+    });
+  });
 
   // 연도 버튼 이벤트
   document.querySelectorAll("#dash .ybtn").forEach(b => {
@@ -214,6 +232,17 @@ export function renderDashboard() {
   });
 
   attachTooltip(document.querySelector("#dash .mcols"), ".mcol");
+
+  // 최근 인증 더보기 / 접기
+  const moreBtn = document.getElementById("feed-more");
+  if (moreBtn) moreBtn.addEventListener("click", () => {
+    const feed = document.getElementById("feed");
+    // 펼쳐도 높이는 5줄 그대로, 나머지는 스크롤로
+    if (!feed.classList.contains("open")) feed.style.maxHeight = feed.offsetHeight + "px";
+    const open = feed.classList.toggle("open");
+    if (!open) { feed.style.maxHeight = ""; feed.scrollTop = 0; }
+    moreBtn.textContent = open ? "− 접기" : "+ 더보기";
+  });
 }
 
 export function renderUpcomingHome() {

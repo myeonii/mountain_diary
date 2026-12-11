@@ -1,9 +1,8 @@
 // 현황 탭: 지역별 진행도
 //   팀 진행  — 지역마다 산 1개 = 칸 1개. 칸 수가 곧 지역 규모, 진하기 = 다녀온 멤버 수
 //   멤버별   — 지역 × 멤버 표. 칸마다 "간 산 / 지역 산 수"
-//   어느 쪽이든 지역을 누르면 오른쪽(모바일은 아래)에 그 지역 산 목록
+//   어느 쪽이든 지역을 누르면 오른쪽에 그 지역 산 목록 (모바일은 그 줄 아래로 펼침)
 import { climberIds, regionGroup, state, userColor } from "../state.js";
-import { attachTooltip } from "../ui.js";
 import { escapeAttr, escapeHtml } from "../utils.js";
 
 // 0명 → 0, 전원 → 4, 그 사이는 1~3 (멤버 수가 달라져도 5단계 유지)
@@ -51,19 +50,13 @@ export function renderMap() {
   }
   const sel = state.selectedRegion;
   const maxCount = Math.max(1, ...regions.map(r => r.mountains.length));
-  const userName = id => (state.users.find(u => u.user_id === id) || {}).user_name || "?";
 
   let body;
   if (state.mapMode === "team") {
     // ---- 팀 진행: 산 1개 = 칸 1개 ----
     const rows = regions.map(g => {
-      const cells = g.mountains.map(({ m, ids }) => {
-        const who = ids.length === 0 ? "아직 아무도 안 감"
-          : ids.length === n ? "♥ 다 같이 감"
-          : ids.map(userName).join(", ") + " 감";
-        const tip = `${m.mountain_name}${m.height ? ` · ${m.height}m` : ""}\n${who}`;
-        return `<span class="rcell l${level(ids.length, n)}" data-tip="${escapeAttr(tip).replace(/\n/g, "&#10;")}"></span>`;
-      }).join("");
+      // 칸은 그림만 (산 이름은 지역을 누르면 나오는 목록에서)
+      const cells = g.mountains.map(({ ids }) => `<span class="rcell l${level(ids.length, n)}"></span>`).join("");
       const tot = g.mountains.length;
       return `<button class="rrow${g.name === sel ? " active" : ""}" data-r="${escapeAttr(g.name)}"
           aria-label="${escapeAttr(`${g.name} ${tot}산, 다 같이 간 산 ${g.allClimbed}, 아무도 안 간 산 ${g.none}`)}">
@@ -93,7 +86,7 @@ export function renderMap() {
         const c = g.byUser.get(u.user_id);
         const lv = ratioLevel(c / tot);
         const top = c > 0 && c === best ? " best" : "";
-        return `<td class="mc l${lv}${top}" data-tip="${escapeAttr(`${u.user_name} · ${g.name}\n${tot}산 중 ${c}산 다녀옴 (${Math.round(c / tot * 100)}%)`).replace(/\n/g, "&#10;")}">${c}<small>/${tot}</small></td>`;
+        return `<td class="mc l${lv}${top}">${c}<small>/${tot}</small></td>`;
       }).join("");
       return `<tr class="${g.name === sel ? "active" : ""}" data-r="${escapeAttr(g.name)}">
         <th scope="row">${escapeHtml(g.name)}<small>${tot}산</small></th>
@@ -133,16 +126,81 @@ export function renderMap() {
     state.mapMode = b.dataset.mode;
     renderMap();
   }));
-  // 지역 선택: 전체를 다시 그리지 않고 선택 표시 + 상세만 바꿈 (탭한 칸의 툴팁이 유지되도록)
+  // 데스크톱: 지역 선택 → 오른쪽 상세만 바꿈 (전체를 다시 그리지 않아 탭한 칸의 툴팁 유지)
+  // 모바일: 지역을 누르면 그 줄 바로 아래로 산 목록이 펼쳐지고, 다시 누르면 접힘
+  const findRegion = name => regions.find(r => r.name === name);
   root.querySelectorAll("[data-r]").forEach(el => el.addEventListener("click", () => {
-    if (state.selectedRegion === el.dataset.r) return;
-    state.selectedRegion = el.dataset.r;
+    const name = el.dataset.r;
+    if (MQ.matches) {
+      state.openRegion = state.openRegion === name ? null : name;
+      syncAccordion(root, findRegion);
+      return;
+    }
+    if (state.selectedRegion === name) return;
+    state.selectedRegion = name;
     root.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("active", x === el));
     const detail = root.querySelector(".kmap-detail");
-    detail.innerHTML = renderRegionDetail(regions.find(r => r.name === state.selectedRegion));
+    detail.innerHTML = renderRegionDetail(findRegion(name));
     detail.scrollTop = 0;
   }));
-  attachTooltip(document.getElementById("kmap-rows"), "[data-tip]");
+  if (MQ.matches) syncAccordion(root, findRegion);
+  if (!mqBound) {
+    mqBound = true;
+    MQ.addEventListener("change", () => renderMap());
+  }
+}
+
+const MQ = window.matchMedia("(max-width: 900px)");
+let mqBound = false;
+
+// 모바일 펼치기: 열린 지역 줄 아래에 목록 삽입 (하나만 열림)
+function syncAccordion(root, findRegion) {
+  root.querySelectorAll(".racc-wrap").forEach(x => x.remove());
+  const open = state.openRegion;
+  root.querySelectorAll("[data-r]").forEach(x => {
+    const on = x.dataset.r === open;
+    x.classList.toggle("open", on);
+    x.classList.toggle("active", on);
+    x.setAttribute("aria-expanded", String(on));
+  });
+  const g = open && findRegion(open);
+  if (!g) { state.openRegion = null; return; }
+  const el = root.querySelector(`[data-r="${CSS.escape(open)}"]`);
+  if (!el) return;
+  let wrap;
+  if (el.tagName === "TR") {
+    wrap = document.createElement("tr");
+    wrap.className = "racc-wrap";
+    wrap.innerHTML = `<td colspan="${state.users.length + 2}">${renderAccordion(g)}</td>`;
+  } else {
+    wrap = document.createElement("div");
+    wrap.className = "racc-wrap";
+    wrap.innerHTML = renderAccordion(g);
+  }
+  el.after(wrap);
+}
+
+// 산 하나 = 한 줄: ♥ · 이름 · 높이 · 멤버 이름 칩(간 사람만 색칠)
+function renderAccordion(g) {
+  const n = state.users.length;
+  const rows = g.mountains.map(({ m, ids }) => {
+    const all = n > 0 && ids.length === n;
+    const chips = state.users.map((u, i) => {
+      const went = ids.includes(u.user_id);
+      return `<span class="rac-chip${went ? "" : " no"}"${went ? ` style="background:${userColor(i)}"` : ""}
+        title="${escapeAttr(`${u.user_name} ${went ? "다녀옴" : "아직"}`)}">${escapeHtml(u.user_name)}</span>`;
+    }).join("");
+    return `<li class="rac-row">
+      <span class="rac-heart">${all ? "♥" : ""}</span>
+      <span class="rac-name">${escapeHtml(m.mountain_name)}</span>
+      <span class="rac-h">${m.height ? m.height + "m" : ""}</span>
+      <span class="rac-chips">${chips}</span>
+    </li>`;
+  }).join("");
+  return `<div class="racc">
+    <div class="racc-head">${escapeHtml(g.name)} ${g.mountains.length}산 · 다같이 ${g.allClimbed} · 아무도 ${g.none}</div>
+    <ul>${rows}</ul>
+  </div>`;
 }
 
 function renderRegionDetail(g) {

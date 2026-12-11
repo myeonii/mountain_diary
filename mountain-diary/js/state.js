@@ -6,7 +6,7 @@ export const state = {
   users: [],                // [{user_id, user_name}]
   checks: new Map(),        // key = `${mountain_id}:${user_id}`
   edit: false,
-  filters: { region:"", status:"", member:"", memberState:"not", search:"" },
+  filters: { region:"", status:"", member:"", memberState:"", search:"" },
 };
 
 export const LS_LASTUSER = "bac100_lastUser";
