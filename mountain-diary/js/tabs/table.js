@@ -4,6 +4,11 @@ import { climbedRow, climberIds, isWish, rerender, state, userColor, wishRow } f
 import { uiError } from "../ui.js";
 import { escapeAttr, escapeHtml, short } from "../utils.js";
 
+// 폰 카드 목록: 15개씩 + 더보기 (필터가 바뀌면 처음부터). PC 표는 전부
+const CARD_PAGE = 15;
+let cardLimit = CARD_PAGE;
+let lastFilterSig = "";
+
 export function renderTable() {
   // header
   const head = document.getElementById("thead-row");
@@ -41,6 +46,8 @@ export function renderTable() {
   let tableHtml = "";
   let cardsHtml = "";
   let shown = 0;
+  const sig = JSON.stringify(state.filters);
+  if (sig !== lastFilterSig) { lastFilterSig = sig; cardLimit = CARD_PAGE; }
   for (const m of state.mountains) {
     if (!passFilter(m)) continue;
     const ids = climberIds(m.mountain_id);
@@ -90,7 +97,7 @@ export function renderTable() {
 
     // 모바일 목록 행: 1줄 [번호 산이름 지역·높이·인증지 … 인원] / 2줄 [멤버 칩]
     const meta = [m.region, m.height ? m.height.toLocaleString() + "m" : "", m.spot].filter(Boolean).join("·");
-    cardsHtml += `<div class="m-card${cnt === state.users.length && cnt > 0 ? " done" : ""}">
+    if (shown < cardLimit) cardsHtml += `<div class="m-card${cnt === state.users.length && cnt > 0 ? " done" : ""}">
       <div class="head">
         <span class="num">${m.mountain_id}</span>
         <span class="name">${escapeHtml(m.mountain_name)}</span>
@@ -107,8 +114,11 @@ export function renderTable() {
     tableHtml = `<tr><td colspan="20" style="padding:24px;text-align:center;color:var(--muted)">조건에 맞는 산이 없어요</td></tr>`;
     cardsHtml = `<div class="empty" style="text-align:center;padding:24px">조건에 맞는 산이 없어요</div>`;
   }
+  if (shown > cardLimit) cardsHtml += `<button type="button" class="feed-more" id="cards-more">+ 더보기 (${shown - cardLimit})</button>`;
   tb.innerHTML = tableHtml;
   if (cardHost) cardHost.innerHTML = cardsHtml;
+  const moreBtn = document.getElementById("cards-more");
+  if (moreBtn) moreBtn.addEventListener("click", () => { cardLimit += CARD_PAGE; renderTable(); });
 
   const total = state.mountains.length;
   document.getElementById("f-count").innerHTML = shown === total

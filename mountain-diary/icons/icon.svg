@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect x="0" y="0" width="64" height="64" rx="14" fill="#2f6a48"/>
+<polygon points="17,34 20,26 25,32" fill="#f3cf7f"/>
+<polygon points="24,31 28,22 32,30" fill="#f3cf7f"/>
+<polygon points="31,30 35,23 38,31" fill="#f3cf7f"/>
+<polygon points="19,35 4,49 8,50 24,46" fill="#a8e6a1"/>
+<rect x="33" y="44" width="7" height="13" rx="3.5" fill="#7fcf86"/>
+<rect x="21" y="44" width="7" height="13" rx="3.5" fill="#a8e6a1"/>
+<ellipse cx="30" cy="40" rx="15" ry="10.5" fill="#a8e6a1"/>
+<line x1="36" y1="37" x2="44" y2="24" stroke="#a8e6a1" stroke-width="12" stroke-linecap="round"/>
+<circle cx="44" cy="21" r="9" fill="#a8e6a1"/>
+<ellipse cx="50" cy="24" rx="7" ry="5.5" fill="#a8e6a1"/>
+<circle cx="46" cy="18.5" r="2.2" fill="#1f2a25"/>
+<circle cx="46.8" cy="17.7" r="0.8" fill="#ffffff"/>
+<circle cx="50.5" cy="23.5" r="1.8" fill="#f2a7c3"/>
+<line x1="40" y1="40" x2="44" y2="43" stroke="#7fcf86" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
