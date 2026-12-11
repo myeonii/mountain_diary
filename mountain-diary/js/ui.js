@@ -136,6 +136,10 @@ function getTooltip() {
     tt.className = "htooltip";
     tt.setAttribute("role", "tooltip");
     document.body.appendChild(tt);
+    // 툴팁은 화면 좌표에 고정이라 스크롤하면 떠다님 → 스크롤(페이지·안쪽 모두)하면 숨김
+    const hide = () => tt.classList.remove("show");
+    window.addEventListener("scroll", hide, { passive: true, capture: true });
+    window.addEventListener("resize", hide, { passive: true });
   }
   return tt;
 }
