@@ -47,22 +47,30 @@ export function renderLogList() {
     rowsEl.innerHTML = `<div class="empty">기록이 없어요. 위 폼에서 인증을 등록해보세요.</div>`;
     return;
   }
+  // 한 줄 = [월.일] [멤버] [산 이름 · 지역·높이] [✕]. 연도는 바뀔 때만 구분선으로
+  let prevYear = null;
   rowsEl.innerHTML = all.map(c => {
     const m = state.mountains.find(mm => mm.mountain_id === c.mountain_id);
     const u = userById.get(c.user_id);
     const i = userIdx.get(c.user_id) ?? 0;
-    const date = c.climbed_at || "—";
-    return `<div class="log-row" data-id="${c.id || ''}" data-mid="${c.mountain_id}" data-uid="${c.user_id}">
-      <div class="ldate">${escapeHtml(date)}</div>
-      <div class="lmtn">${m ? escapeHtml(m.mountain_name) : '?'}<small>${m ? escapeHtml(m.region) : ''}${m && m.height ? ' · ' + m.height + 'm' : ''}</small></div>
+    const [y, mo, d] = (c.climbed_at || "").split("-");
+    const year = y || "날짜 없음";
+    const divider = year !== prevYear ? `<div class="lyear">${escapeHtml(year)}</div>` : "";
+    prevYear = year;
+    const md = mo && d ? `${mo}.${d}` : "—";
+    const meta = m ? [m.region, m.height ? m.height + "m" : ""].filter(Boolean).join("·") : "";
+    const name = m ? m.mountain_name : "?";
+    return `${divider}<div class="lrow" data-id="${c.id || ''}" data-mid="${c.mountain_id}" data-uid="${c.user_id}">
+      <span class="ldt" title="${escapeAttr(c.climbed_at || "")}">${md}</span>
       <span class="luser" style="background:${userColor(i)}">${u ? escapeHtml(u.user_name) : '?'}</span>
-      <button class="ldel">삭제</button>
+      <span class="lname"><b>${escapeHtml(name)}</b><small>${escapeHtml(meta)}</small></span>
+      <button class="ldel" aria-label="${escapeAttr(`${u ? u.user_name : '?'} ${name} 인증 삭제`)}" title="삭제">✕</button>
     </div>`;
   }).join("");
 
   rowsEl.querySelectorAll(".ldel").forEach(btn => {
     btn.addEventListener("click", async e => {
-      const row = e.target.closest(".log-row");
+      const row = btn.closest(".lrow");
       const mid = +row.dataset.mid;
       const uid = +row.dataset.uid;
       const id = row.dataset.id;
@@ -71,7 +79,7 @@ export function renderLogList() {
       const ok = await uiConfirm("인증 삭제",
         `${u ? u.user_name : '?'}님의 ${m ? m.mountain_name : '?'} 인증을 지울까요?\n지운 기록은 되돌릴 수 없어요.`, "삭제", true);
       if (!ok) return;
-      btn.disabled = true; btn.textContent = "지우는중…";
+      btn.disabled = true; btn.textContent = "…";
       try {
         // id가 있으면 그 행만, 없으면 (mountain_id, user_id) 조합으로
         if (id) {
@@ -84,7 +92,7 @@ export function renderLogList() {
         flash("✓ 삭제됨");
       } catch (err) {
         uiError("삭제하지 못했어요", err);
-        btn.disabled = false; btn.textContent = "삭제";
+        btn.disabled = false; btn.textContent = "✕";
       }
     });
   });
